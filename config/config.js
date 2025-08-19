@@ -1,13 +1,16 @@
 require("dotenv").config();
 
 module.exports = {
-    port: 7878,
+    SECRETKEY: process.env.SECRETKEY,
+    PORT: process.env.PORT,
     db: {
         host: process.env.HOST_DATABASE,
         user: process.env.USERNAME_DATABASE,
         password: process.env.PASSWORD,
-        database: process.env.DATABASE_NAME,
         port: process.env.PORT_DATABASE,
+        database: process.env.DATABASE_NAME,
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0,
     },
-    secretKey: process.env.SCREATKEY 
 };

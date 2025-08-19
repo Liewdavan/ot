@@ -1,11 +1,12 @@
 
-const { secretKey } = require("../../config/config.js");
-const secretkey = secretKey;
+const { SECRETKEY } = require("../../config/config.js");
+const secretkey = SECRETKEY;
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const queries = require("./auth_user_query.js")
 const connected = require("../../connection/connection.js");
-const { Result } = require("express-validator");
+const {EMessage, SMessage,Role,StatusOrder  } = require("../../service/message.js")
+const {SendError400,SendCreate,SendSuccess,SendAlready,SendError401,SendError404,SendError500} = require("../../service/response.js")
 
 
 
@@ -57,11 +58,32 @@ const loginUser = async (req, res) => {
 
 }
 
+const addEmployee = (req, res)=>{
+    const {first_name, last_name, phone_number, role_id} = req.body || req.body.userId;
+    if(!first_name, !last_name, !phone_number, !role_id){
+       return SendError400(res, EMessage.BadRequest + " please input again")  
+      }
 
+    jwt.verify(req.token, secretkey, async (token_err, rstoken)=>{
+        if(token_err){
+            return SendError400(res, EMessage.Unauthorized + "Token error")
+        }
+        connected.query(queries.checkPhoneNumber,[phone_number], (err, results)=>{
+            if(err)throw err;
+            if(results.length){
+                return SendAlready(res, EMessage.Already + "exit this phone number");
+            }
+            const add_by = rstoken.user_id || null;
+            connected.query(queries.addEmployee, [first_name, last_name, phone_number, role_id,add_by],(err, results)=>{
+                if(err)throw err;
+                return SendCreate(res, SMessage.Insert + " Employee")
+            })
+        })
 
-
-
+    }  )
+}
 module.exports = {
-    loginUser
+    loginUser,
+    addEmployee
 
 }

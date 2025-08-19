@@ -14,5 +14,4 @@ promisePool.getConnection()
     process.exit(1);
   });
 
-
 module.exports = promisePool;
