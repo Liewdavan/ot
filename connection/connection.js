@@ -1,17 +1,17 @@
-const mysql = require('mysql2');
+const mysql = require('mysql');
 const config = require('../config/config.js');
 
+// create a pool
 const pool = mysql.createPool(config.db);
 
-const promisePool = pool.promise();
-promisePool.getConnection()
-  .then((connection) => {
-    console.log('✅ MySQL Connection established successfully.');
-    connection.release(); 
-  })
-  .catch((err) => {
+// test connection
+pool.getConnection((err, connection) => {
+  if (err) {
     console.error('❌ Failed to connect to MySQL:', err.message);
     process.exit(1);
-  });
+  }
+  console.log('✅ MySQL Connection established successfully.');
+  connection.release(); // release back to pool
+});
 
-module.exports = promisePool;
+module.exports = pool;

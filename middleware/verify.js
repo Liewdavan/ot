@@ -1,5 +1,6 @@
 const config = require("../config/config.js");
 const secretkey = config.SECRETKEY;
+const jwt = require("jsonwebtoken");
 
 
 const verifyToken = (req, res, next) => {

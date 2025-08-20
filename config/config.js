@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 module.exports = {
-    SECRETKEY: process.env.SECRETKEY,
+    SECRETKEY: process.env.SCREATKEY,
     PORT: process.env.PORT,
     db: {
         host: process.env.HOST_DATABASE,
