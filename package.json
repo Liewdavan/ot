@@ -26,11 +26,15 @@
 
         "express-validator": "^7.2.1",
 
+        "fs": "^0.0.1-security",
+
         "helmet": "^8.1.0",
 
         "init": "^0.1.2",
 
         "jsonwebtoken": "^9.0.2",
+
+        "multer": "^2.0.2",
 
         "mysql": "^2.18.1",
 

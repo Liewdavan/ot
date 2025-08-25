@@ -179,8 +179,134 @@ const deleteUser = async (req, res) => {
         });
     });
 };
+const searchUser = (req, res) => {
+    const { search_box } = req.body;
 
+    const search_value = "%" + search_box + "%";
 
+    jwt.verify(req.token, secretkey, (token_error, rstoken) => {
+        if (token_error) {
+            res.json({ resultCode: "token error" });
+        } else {
+            connected.query(
+                queries.searchUser,
+                [search_value, search_value, search_value, search_value, search_value],
+                (error, results) => {
+                    if (error) throw error;
+                    if (results.length) {
+                        res.json(results);
+                    } else {
+                        res.json({ resultCode: "search error" });
+                    }
+                }
+            );
+        }
+    });
+};
+const getAllUser = (req, res) => {
+    jwt.verify(req.token, secretkey, (token_err, result) => {
+        if (token_err) {
+            return SendError401(res, EMessage.Unauthorized + " token error")
+        }
+        connected.query(queries.getAllUser, (err, result) => {
+            if (err) throw err
+            if (!result.length) {
+                return SendError404(res, EMessage.NotFound + "users")
+            }
+            return SendSuccess(res, result)
+        })
+    })
+}
+const getOneUser = async (req, res) => {
+    const { employee_id } = req.body;
+    if (!employee_id) {
+        return SendError400(res, EMessage.BadRequest + " no employee_id")
+    }
+    jwt.verify(req.token, secretkey, (token_err, rstoken) => {
+        if (token_err) {
+            return SendError401(res, EMessage.Unauthorized + "token error")
+        }
+        connected.query(queries.getOneUser, [employee_id], (err, result) => {
+            if (err) throw err;
+            if (!result.length) {
+                return SendError404(res, EMessage.NotFound + " this user ")
+            }
+            return SendSuccess(res, result[0])
+        })
+
+    })
+}
+
+// const upload_image = (req, res) => {
+//     const employee_id = req.body.employee_id || req.body.userId;
+//     const file = req.file;
+
+//     if (!file) {
+//         return res.status(400).json({ resultCode: "please upload image first" });
+//     }
+
+//     jwt.verify(req.token, secretkey, (token_err, rstoken) => {
+//         if (token_err) {
+//             return res.status(403).json({ resultCode: "Token invalid or expired" });
+//         }
+
+//         connected.query(queries.checkEmpStatus, [employee_id], (err, results) => {
+//             if (err) {
+//                 console.error(err);
+//                 return res.status(500).json({ resultCode: "Database error" });
+//             }
+
+//             if (!results.length) {
+//                 return res.status(400).json({ msg: "Missing or invalid employee_id" });
+//             }
+//             connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
+//                 if (err) {
+//                     console.error(err);
+//                     return res.status(500).json({ resultCode: "internal server error" });
+//                 }
+
+//                 if (!result.affectedRows) {
+//                     return res.json({ resultCode: "cannot update stage 2" });
+//                 }
+
+//                 return res.json({
+//                     resultCode: "success",
+//                     imagePath: `http://localhost:7878/profile/${file.filename}`
+//                 });
+//             });
+//         });
+//     });
+// };
+const upload_image = async (req, res)=>{
+        const employee_id = req.body.employee_id || req.body.userId;
+    const file = req.file;
+        if (!file) {
+        return res.status(400).json({ resultCode: "please upload image first" });
+    }
+        jwt.verify(req.token, secretkey, (token_err, rstoken) => {
+        if (token_err) {
+            return res.status(403).json({ resultCode: "Token invalid or expired" });
+        }
+
+        connected.query(queries.upload_image,[file.filename, employee_id], (err, result)=>{
+                            if (err) {
+                    console.error(err);
+                    return res.status(500).json({ resultCode: "internal server error" });
+                }
+
+                if (!result.affectedRows) {
+                    return res.json({ resultCode: "cannot update stage 2" });
+                }
+
+                return res.json({
+                    resultCode: "success",
+                    imagePath: `http://localhost:7878/profile/${file.filename}`
+                });
+        })
+    
+    })
+    
+}
 
 
 
@@ -191,6 +317,10 @@ module.exports = {
     addEmployee,
     register_user,
     updateUser,
-    deleteUser
+    deleteUser,
+    searchUser,
+    getAllUser,
+    getOneUser,
+    upload_image
 
 }

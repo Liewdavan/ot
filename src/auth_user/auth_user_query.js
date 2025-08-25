@@ -5,16 +5,43 @@ const addEmployee = `INSERT INTO tbl_employees (first_name, last_name, phone_num
 const checkPhoneNumber = `SELECT phone_number FROM tbl_employees WHERE phone_number =?`;
 const register = `INSERT INTO tbl_employees (first_name, employee_password, created_at, updated_at)VALUES (?, ?, NOW(), NOW())`;
 const updateUser = `CALL UpdateEmployee(?,?,?,?,?,?,?)`;
-const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?` 
+const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
-module.exports={
+const searchUser = ` 
+SELECT 
+    e.first_name, 
+    e.last_name, 
+    e.phone_number,
+    r.role_name, 
+    e.created_at
+FROM tbl_employees e
+LEFT JOIN tbl_role r ON e.role_id = r.role_id
+WHERE e.first_name LIKE ? 
+   OR e.last_name LIKE ? 
+   OR e.phone_number LIKE ? 
+   OR r.role_name LIKE ? 
+   OR e.created_at LIKE ?;
+`
+const getAllUser = `SELECT gender,CONCAT( first_name, " ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees
+LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
+LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id `
+const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees
+LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
+LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id WHERE employee_id = ?`
+const upload_image = `update tbl_employees set image = ? where employee_id = ?`;
+
+module.exports = {
     checkEmpByName,
     addEmployee,
     checkPhoneNumber,
     register,
     updateUser,
     deleteUser,
-    checkEmpStatus
+    checkEmpStatus,
+    searchUser,
+    getAllUser,
+    getOneUser,
+    upload_image
 
 
 }

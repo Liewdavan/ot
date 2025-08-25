@@ -2,7 +2,7 @@
 const { Router } = require('express');
 //set router
 const router = Router();
-const { verifyToken, VerifyPermission } = require('../middleware/verify.js')
+const { verifyToken, VerifyPermission, upload } = require('../middleware/verify.js')
 
 
 const auth_user_controller = require('../src/auth_user/auth_user_controller.js');
@@ -11,6 +11,12 @@ router.post('/register/user', auth_user_controller.register_user);
 router.post('/add/employee', verifyToken, auth_user_controller.addEmployee);
 router.put('/update/employee', verifyToken, auth_user_controller.updateUser);
 router.delete('/delete/employee', verifyToken, auth_user_controller.deleteUser);
+router.post('/search/employee', verifyToken, auth_user_controller.searchUser );
+router.post('/getAll/employee', verifyToken, auth_user_controller.getAllUser );
+router.post('/getOne/employee', verifyToken, auth_user_controller.getOneUser );
+router.put("/upload/image", upload.single('image'),verifyToken, auth_user_controller.upload_image);
+
+
 
 //export route to  server file
 module.exports = router;
