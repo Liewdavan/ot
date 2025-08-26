@@ -8,47 +8,41 @@ const path = require("path");
 const fs = require('fs');
 const app = express();
 
-
-
 const verifyToken = (req, res, next) => {
-  // Get auth header value
-  const bearerHeader = req.headers['authorization'];
-  // Check if bearer is undefined
-  if (typeof bearerHeader !== 'undefined') {
-    // Split at the space
-    const bearer = bearerHeader.split(' ');
-    // Get token from array
-    const bearerToken = bearer[1];
-    // Set the token
-    req.token = bearerToken;
-
-    jwt.verify(bearerToken, secretkey, function (err, decoded) {
-      if (err) {
-        res.status(401).send({ status: 401, message: 'verify token fail, please verify again ' })
-      }
-      console.log(decoded);
-
-      next();
-    });
-    // Next middleware
-  } else {
-    // Forbidden
-    res.sendStatus(403);
+  const authHeader = req.headers["authorization"];
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Unauthorized: Missing token" });
   }
-}
 
-const VerifyPermission = (req,res)=>{
-    let response;
-    let VerifyPermission = req?.userModel?.permission;
+  const token = authHeader.split(" ")[1];
+  jwt.verify(token, secretkey, (err, decoded) => {
+    if (err) return res.status(403).json({ message: "Unauthorized Token error" });
 
-    if(
-        (url[4] == "scan" || url[5] == "scan")
-    ){
+    req.user = decoded; // attach decoded payload
+    next();
+  });
+};
 
+
+// ✅ Verify Permission Middleware (Debug Ready)
+const VerifyPermission = (allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
     }
 
+    const userRole = req.user.role; // ใช้ role จาก JWT payload
+    console.log("User role:", userRole, "Allowed roles:", allowedRoles);
 
-}
+    if (!allowedRoles.includes(userRole)) {
+      return res.status(403).json({ message: "Forbidden: Access denied" });
+    }
+
+    next();
+  };
+};
+
+
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {

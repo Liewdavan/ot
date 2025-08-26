@@ -1,5 +1,12 @@
 // auth_user_query.js
-const checkEmpByName = `SELECT * FROM tbl_employees WHERE first_name = ?`;
+const checkEmpByName = `
+      SELECT e.employee_id, e.first_name, e.employee_password, e.employee_status_id,
+             e.phone_number, r.role_id, r.role_name
+      FROM tbl_employees e
+      JOIN tbl_role r ON e.role_id = r.role_id
+      WHERE e.first_name = ?
+      LIMIT 1
+    `;
 const addEmployee = `INSERT INTO tbl_employees (first_name, last_name, phone_number, employee_password, role_id, add_by, created_at
 ) VALUES (?, ?, ?, ?, ?, ?, NOW())`;
 const checkPhoneNumber = `SELECT phone_number FROM tbl_employees WHERE phone_number =?`;

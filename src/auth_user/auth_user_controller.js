@@ -13,7 +13,7 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 const register_user = async (req, res) => {
     const { first_name, employee_password } = req.body
 
-    if (!first_name, !employee_password) {
+    if (!first_name && !employee_password) {
         return res.json("no data")
     }
     const encryptPassword = await bcrypt.hash(employee_password, 10);
@@ -36,7 +36,7 @@ const loginUser = async (req, res) => {
             }
             const employee = results[0];
             if (employee.employee_status_id !== 1) {
-                return respond.status(500).json({ resultCode: "user inactive" });
+                return res.status(500).json({ resultCode: "user inactive" });
             }
             const isMatch = await bcrypt.compare(employee_password, employee.employee_password);
             if (!isMatch) {
@@ -51,9 +51,9 @@ const loginUser = async (req, res) => {
                 phone_number: employee.phone_number,
                 employee_status: employee.employee_status_id,
                 role_id: employee.role_id,
-                role_name: employee.role_name,
-                depart_name: employee.depart_name,
+                role_name: employee.role_name,                
             }
+           
             return res.json({
                 resultCode: "OK",
                 payload,
@@ -68,46 +68,32 @@ const loginUser = async (req, res) => {
 
 };
 const addEmployee = async (req, res) => {
-    const { first_name, last_name, phone_number, employee_password, role_id } = req.body;
+  const { first_name, last_name, phone_number, employee_password, role_id } = req.body;
 
+  if (!first_name || !last_name || !phone_number || !role_id) {
+    return SendError400(res, EMessage.BadRequest + " please input again");
+  }
 
-    if (!first_name || !last_name || !phone_number || !role_id) {
-        return SendError400(res, EMessage.BadRequest + " please input again");
+  const add_by = req.user.employee_id; // ใช้ req.user จาก middleware
+
+  connected.query(queries.checkPhoneNumber, [phone_number], async (err, results) => {
+    if (err) throw err;
+
+    if (results.length > 0) {
+      return SendAlready(res, EMessage.Already + " this phone number exists");
     }
 
-    try {
-        // Verify JWT token
-        const rstoken = jwt.verify(req.token, secretkey);
-        const add_by = rstoken.employee_id || null;
-        // Check if phone number already exists
-        connected.query(queries.checkPhoneNumber, [phone_number], async (err, results) => {
-            if (err) throw err;
+    const encryptPassword = await bcrypt.hash(employee_password || secretkey, 10);
 
-            if (results.length > 0) {
-                return SendAlready(res, EMessage.Already + " this phone number exists");
-            }
-
-            // Encrypt password
-            const encryptPassword = await bcrypt.hash(employee_password || secretkey, 10);
-
-            // Add employee
-            connected.query(
-                queries.addEmployee,
-                [first_name, last_name, phone_number, encryptPassword, role_id, add_by],
-                (err, results) => {
-                    if (err) throw err;
-                    return SendCreate(res, SMessage.Insert + " Employee successful");
-                }
-            );
-        });
-
-    } catch (error) {
-        // console.error(error);
-        if (error.name === 'JsonWebTokenError') {
-            return SendError400(res, EMessage.Unauthorized + " Token error");
-        }
-        return SendError400(res, EMessage.ServerError + " Please try again");
-    }
+    connected.query(
+      queries.addEmployee,
+      [first_name, last_name, phone_number, encryptPassword, role_id, add_by],
+      (err, results) => {
+        if (err) throw err;
+        return SendCreate(res, SMessage.Insert + " Employee successful");
+      }
+    );
+  });
 };
 const updateUser = async (req, res) => {
     const { employee_id, first_name, last_name, phone_number, employee_password, role_id, employee_status_id } = req.body;
