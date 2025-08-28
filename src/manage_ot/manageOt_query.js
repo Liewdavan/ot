@@ -1,8 +1,8 @@
 const add_otRecord = `
   INSERT INTO tbl_ot_records
-    (start_time, end_time, total_hours, ot_date, ot_type_id, lottory_type_id, created_at, updated_at)
+    (start_time, end_time, total_hours, ot_date, ot_type_id, created_at, updated_at)
   VALUES
-    (?,?,?,?,1,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+    (?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 `;
 
 const add_otRecordDetail = `
@@ -11,12 +11,14 @@ const add_otRecordDetail = `
   VALUES
     (?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 `;
+const getEmployeeOTByYear = `CALL GetEmployeeOTByYear(?, ?)`
+const EmployeeOTByMonth = `CALL EmployeeOTByMonths(?, ?)`
 
 const getUserById = `SELECT first_name, last_name FROM tbl_employees WHERE employee_id = ?`
-const getMonthlyOT = `CALL GetMonthlyOT(?, ?);`
 module.exports = {
   add_otRecord,
   add_otRecordDetail,
   getUserById,
-  getMonthlyOT
+  getEmployeeOTByYear,
+  EmployeeOTByMonth
 };

@@ -64,7 +64,7 @@ const loginUser = (req, res) => {
         });
     });
 };
-const addEmployee = async (req, res) => {
+const addUser = async (req, res) => {
     try {
         const { first_name, last_name, employee_password, phone_number, role_id, village_id } = req.body;
         const add_by = req.user.employee_id;
@@ -80,7 +80,7 @@ const addEmployee = async (req, res) => {
             const hashedPassword = await bcrypt.hash(employee_password, 10);
 
             connected.query(
-                queries.addEmployee,
+                queries.addUser,
                 [first_name, last_name, hashedPassword, phone_number, role_id, village_id, add_by],
                 (err, results) => {
                     if (err) return SendError400(res, err);
@@ -198,19 +198,59 @@ const upload_image = (req, res) => {
     });
 };
 
+const deleteUsers = async (req, res) => {
+    try {
+        const { employee_id, employee_password } = req.body;
+
+        if (!employee_id || !employee_password) {
+            return SendError400(res, EMessage.BadRequest + " employee_id or password missing");
+        }
+        connected.query(queries.getSuperAdminPassword, async (err, results) => {
+            if (err) throw err;
+            if (!results.length) {
+                return SendError401(res, "Super admin not found");
+            }
+            const superAdmin = results[0];
+            const isMatch = await bcrypt.compare(employee_password, superAdmin.employee_password);
+
+            if (!isMatch) {
+                return SendError401(res, "Invalid super admin password");
+            }
+            connected.query(queries.checkEmpStatus, [employee_id], (err, empResults) => {
+                if (err) throw err;
+                if (!empResults.length) {
+                    return SendError404(res, "Employee not found");
+                }
+                if (empResults[0].employee_status_id === 1) {
+                    return SendError400(res, "Cannot delete active user");
+                }
+                connected.query(queries.deleteUser, [employee_id], (err) => {
+                    if (err) throw err;
+                    return SendSuccess(res, SMessage.Delete + " successfully");
+                });
+            });
+        });
+
+    } catch (error) {
+        console.error(error);
+        return SendError500(res, EMessage.Server);
+    }
+};
+
+
 
 
 
 
 module.exports = {
     loginUser,
-    addEmployee,
+    addUser,
     register_user,
     updateUser,
-    deleteUser,
     searchUser,
     getAllUser,
     getOneUser,
-    upload_image
+    upload_image,
+    deleteUsers
 
 }

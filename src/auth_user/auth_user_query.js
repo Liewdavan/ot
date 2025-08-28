@@ -7,7 +7,7 @@ const checkEmpByName = `
       WHERE e.first_name = ?
       LIMIT 1
     `;
-const addEmployee = `INSERT INTO tbl_employees (first_name, last_name,employee_password, phone_number,  role_id, add_by, created_at
+const addUser = `INSERT INTO tbl_employees (first_name, last_name,employee_password, phone_number,  role_id, add_by, created_at
 ) VALUES (?, ?, ?, ?, ?, ?, NOW())`;
 const checkPhoneNumber = `SELECT phone_number FROM tbl_employees WHERE phone_number =?`;
 const register = `INSERT INTO tbl_employees (first_name, employee_password, created_at, updated_at)VALUES (?, ?, NOW(), NOW())`;
@@ -36,10 +36,10 @@ const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_nam
 LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
 LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id WHERE employee_id = ?`
 const upload_image = `update tbl_employees set image = ? where employee_id = ?`;
-
+const getSuperAdminPassword =  `SELECT employee_password FROM tbl_employees WHERE role_id = 1 LIMIT 1`;
 module.exports = {
     checkEmpByName,
-    addEmployee,
+    addUser,
     checkPhoneNumber,
     register,
     updateUser,
@@ -48,7 +48,8 @@ module.exports = {
     searchUser,
     getAllUser,
     getOneUser,
-    upload_image
+    upload_image,
+    getSuperAdminPassword
 
 
 }

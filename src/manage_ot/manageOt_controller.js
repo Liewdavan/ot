@@ -17,7 +17,7 @@ const add_ot = (req, res) => {
         start_time, // format: "HH:mm"
         end_time,   // format: "HH:mm"
         ot_date,    // format: "YYYY-MM-DD"
-        lottory_type_id
+        
     } = req.body;
 
     const token = req.headers.authorization?.split(" ")[1];
@@ -46,7 +46,7 @@ const add_ot = (req, res) => {
 
             connected.query(
                 queries.add_otRecord,
-                [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, lottory_type_id],
+                [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, ],
                 (err, result) => {
                     if (err) {
                         console.error("Error add_otRecord:", err);
@@ -111,19 +111,47 @@ const getEmployeeOTByYear = (req, res) => {
         if (err) return SendError401(res, "Token invalid");
 
         connected.query(
-            "CALL GetEmployeeOTByYear(?, ?)",
+            queries.getEmployeeOTByYear,
             [employee_id, year],
             (err2, results) => {
                 if (err2) {
                     console.error(err2);
                     return SendError500(res, "Database error");
                 }
-
-                // results[0] คือผลลัพธ์จาก SELECT ของ stored procedure
                 return SendSuccess(res, results[0]);
             }
         );
     });
+};
+const sumEmployeeOt = (req, res) => {
+  const {  year,month } = req.body;
+  const token = req.headers.authorization?.split(" ")[1];
+
+  if (!token) return SendError401(res, "No token provided");
+
+  jwt.verify(token, secretkey, (token_err, decoded) => {
+    if (token_err) {
+      return SendError401(res, EMessage.Unauthorized + " token error");
+    }
+
+    connected.query(queries.EmployeeOTByMonth, [ year,month], (err, results) => {
+      if (err) {
+        console.error("DB error:", err);
+        return SendError500(res, "Database error");
+      }
+      const daily_records = results[0] || [];
+      const monthly_summary = results[1] || [];
+
+      if (!daily_records.length && !monthly_summary.length) {
+        return SendError404(res, EMessage.NotFound + " this month");
+      }
+
+      return SendSuccess(res, {
+        daily_records,
+        monthly_summary,
+      });
+    });
+  });
 };
 
 
@@ -132,5 +160,6 @@ const getEmployeeOTByYear = (req, res) => {
 
 module.exports = {
     add_ot,
-    getEmployeeOTByYear
+    getEmployeeOTByYear,
+    sumEmployeeOt
 }

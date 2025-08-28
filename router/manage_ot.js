@@ -7,6 +7,8 @@ const { verifyToken, VerifyPermission, upload } = require('../middleware/verify.
 const manageOt_controller = require('../src/manage_ot/manageOt_controller.js');
 router.post('/add/ot', verifyToken,manageOt_controller.add_ot);
 router.post('/get/EmployeeOTByYear', verifyToken,manageOt_controller.getEmployeeOTByYear);
+router.post('/get/sumEmployeeOt', verifyToken,manageOt_controller.sumEmployeeOt);
+
 
 
 
