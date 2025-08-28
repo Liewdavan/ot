@@ -13,9 +13,10 @@ const add_otRecordDetail = `
 `;
 
 const getUserById = `SELECT first_name, last_name FROM tbl_employees WHERE employee_id = ?`
-
+const getMonthlyOT = `CALL GetMonthlyOT(?, ?);`
 module.exports = {
   add_otRecord,
   add_otRecordDetail,
-  getUserById
+  getUserById,
+  getMonthlyOT
 };
