@@ -22,277 +22,182 @@ const register_user = async (req, res) => {
         res.json("successful")
     })
 };
-const loginUser = async (req, res) => {
-    const { first_name, employee_password } = req.body;
-    if (!first_name || !employee_password) {
-        return res.status(400).json({ message: "Please fill all fields" });
-    }
-    try {
+const loginUser = (req, res) => {
+  const { first_name, employee_password } = req.body;
 
-        connected.query(queries.checkEmpByName, [first_name], async (err, results) => {
-            if (err) throw err;
-            if (!results.length) {
-                return res.status(404).json({ message: "Your UserName not found" });
-            }
-            const employee = results[0];
-            if (employee.employee_status_id !== 1) {
-                return res.status(500).json({ resultCode: "user inactive" });
-            }
-            const isMatch = await bcrypt.compare(employee_password, employee.employee_password);
-            if (!isMatch) {
-                return res.status(401).json({ message: "Invalid password" });
-            }
-            const accessToken = jwt.sign(
-                { employee_id: employee.employee_id, employee_status_id: employee.employee_status_id, role_id: employee.role_id, role: employee.role_name },
-                secretkey,
-                { expiresIn: "1d" } // remove space in "1 d"
-            );
-            const payload = {
-                phone_number: employee.phone_number,
-                employee_status: employee.employee_status_id,
-                role_id: employee.role_id,
-                role_name: employee.role_name,                
-            }
-           
-            return res.json({
-                resultCode: "OK",
-                payload,
-                accessToken,
-            });
-        })
+  connected.query(queries.checkEmpByName, [first_name], async (error, results) => {
+    if (error) return SendError400(res, error);
 
-    } catch (error) {
-        // console.error("Error in loginUser:", error);
-        return res.status(500).json({ message: "Internal server error" });
+    if (results.length === 0) {
+      return SendError401(res, "Invalid first_name or password");
     }
 
-};
-const addEmployee = async (req, res) => {
-  const { first_name, last_name, phone_number, employee_password, role_id } = req.body;
+    const employee = results[0];
+    const validPassword = await bcrypt.compare(employee_password, employee.employee_password);
 
-  if (!first_name || !last_name || !phone_number || !role_id) {
-    return SendError400(res, EMessage.BadRequest + " please input again");
-  }
-
-  const add_by = req.user.employee_id; // ใช้ req.user จาก middleware
-
-  connected.query(queries.checkPhoneNumber, [phone_number], async (err, results) => {
-    if (err) throw err;
-
-    if (results.length > 0) {
-      return SendAlready(res, EMessage.Already + " this phone number exists");
+    if (!validPassword) {
+      return SendError401(res, "Invalid first_name or password");
     }
 
-    const encryptPassword = await bcrypt.hash(employee_password || secretkey, 10);
-
-    connected.query(
-      queries.addEmployee,
-      [first_name, last_name, phone_number, encryptPassword, role_id, add_by],
-      (err, results) => {
-        if (err) throw err;
-        return SendCreate(res, SMessage.Insert + " Employee successful");
-      }
+    const accessToken = jwt.sign(
+      {
+        employee_id: employee.employee_id,
+        employee_status_id: employee.employee_status_id,
+        role_id: employee.role_id,
+        role: employee.role_name,
+      },
+      secretkey,
+      { expiresIn: "1d" }
     );
+
+    return res.json({
+      resultCode: "OK",
+      accessToken,
+      payload: {
+        employee_id: employee.employee_id,
+        first_name: employee.first_name,
+        last_name: employee.last_name,
+        role_id: employee.role_id,
+        role_name: employee.role_name,
+        employee_status_id: employee.employee_status_id,
+      },
+    });
   });
 };
+const addEmployee = async (req, res) => {
+  try {
+    const { first_name, last_name, employee_password, phone_number, role_id, village_id } = req.body;
+    const add_by = req.user.employee_id;
+
+    if (!first_name || !last_name || !employee_password || !phone_number || !role_id) {
+      return SendError400(res, EMessage.BadRequest + " please input all fields");
+    }
+
+    connected.query(queries.checkPhoneNumber, [phone_number], async (err, results) => {
+      if (err) return SendError400(res, err);
+      if (results.length > 0) return SendAlready(res, "Phone number already exists");
+
+      const hashedPassword = await bcrypt.hash(employee_password, 10);
+
+      connected.query(
+        queries.addEmployee,
+        [first_name, last_name, hashedPassword, phone_number, role_id, village_id, add_by],
+        (err, results) => {
+          if (err) return SendError400(res, err);
+          return SendCreate(res, "Employee created successfully");
+        }
+      );
+    });
+  } catch (error) {
+    console.error(error);
+    return SendError500(res, EMessage.Server);
+  }
+};
+
+// ------------------ Update User ------------------
 const updateUser = async (req, res) => {
+  try {
     const { employee_id, first_name, last_name, phone_number, employee_password, role_id, employee_status_id } = req.body;
 
     if (!employee_id || !first_name || !last_name || !phone_number || !employee_password || !role_id || !employee_status_id) {
-        return SendError400(res, EMessage.BadRequest + " please input again");
+      return SendError400(res, EMessage.BadRequest + " please input all fields");
     }
 
-    jwt.verify(req.token, secretkey, async (token_err, rstoken) => {
-        if (token_err) {
-            return SendError401(res, EMessage.Unauthorized + " token error");
+    const hashedPassword = await bcrypt.hash(employee_password, 10);
+
+    connected.query(queries.checkPhoneNumber, [phone_number], (err, results) => {
+      if (err) throw err;
+      if (results.length > 0) return SendAlready(res, "Phone number already exists");
+
+      connected.query(
+        queries.updateUser,
+        [employee_id, first_name, last_name, phone_number, hashedPassword, role_id, employee_status_id],
+        (err, results) => {
+          if (err) throw err;
+          return SendSuccess(res, SMessage.Update + " employee successfully");
         }
-
-        try {
-
-            const encryptPassword = await bcrypt.hash(employee_password, 10);
-
-
-            connected.query(queries.checkPhoneNumber, [phone_number], (err, results) => {
-                if (err) throw err;
-                if (results.length > 0) {
-                    return SendAlready(res, EMessage.Already + " this phone number exists");
-                }
-                connected.query(queries.updateUser, [
-                    employee_id,
-                    first_name,
-                    last_name,
-                    phone_number,
-                    encryptPassword,
-                    role_id,
-                    employee_status_id
-                ],
-                    (err, results) => {
-                        if (err) throw err;
-                        return SendSuccess(res, SMessage.Update + " employee successful");
-                    }
-                );
-            }
-            );
-        } catch (error) {
-            // console.error(error);
-            return SendError400(res, EMessage.ServerError + " Please try again");
-        }
+      );
     });
+  } catch (error) {
+    console.error(error);
+    return SendError500(res, EMessage.Server);
+  }
 };
+
+// ------------------ Delete User ------------------
 const deleteUser = async (req, res) => {
+  try {
     const { employee_id } = req.body;
-    jwt.verify(req.token, secretkey, (token_err, rstoken) => {
-        if (token_err) {
-            return SendError401(res, EMessage.Unauthorized + " token error");
-        }
-        connected.query(queries.checkEmpStatus, [employee_id], (err, results) => {
-            if (err) throw err;
+    if (!employee_id) return SendError400(res, EMessage.BadRequest + " employee_id missing");
 
-            if (results.length === 0) {
-                return SendError404(res, EMessage.NotFound + " this employee");
-            }
-            if (results[0].employee_status_id === 1) {
-                return SendError400(res, EMessage.DeleteError + " this user is active");
-            }
-            connected.query(queries.deleteUser, [employee_id], (err, results) => {
-                if (err) throw err;
+    connected.query(queries.checkEmpStatus, [employee_id], (err, results) => {
+      if (err) throw err;
+      if (!results.length) return SendError404(res, "Employee not found");
+      if (results[0].employee_status_id === 1) return SendError400(res, "Cannot delete active user");
 
-                if (results.affectedRows === 0) {
-                    return SendError404(res, EMessage.NotFound + " this employee");
-                }
-                return SendSuccess(res, SMessage.Delete + " successfully");
-            });
-        });
+      connected.query(queries.deleteUser, [employee_id], (err, results) => {
+        if (err) throw err;
+        return SendSuccess(res, SMessage.Delete + " successfully");
+      });
     });
+  } catch (error) {
+    console.error(error);
+    return SendError500(res, EMessage.Server);
+  }
 };
+
+// ------------------ Search User ------------------
 const searchUser = (req, res) => {
-    const { search_box } = req.body;
+  const { search_box } = req.body;
+  const search_value = `%${search_box}%`;
 
-    const search_value = "%" + search_box + "%";
-
-    jwt.verify(req.token, secretkey, (token_error, rstoken) => {
-        if (token_error) {
-            res.json({ resultCode: "token error" });
-        } else {
-            connected.query(
-                queries.searchUser,
-                [search_value, search_value, search_value, search_value, search_value],
-                (error, results) => {
-                    if (error) throw error;
-                    if (results.length) {
-                        res.json(results);
-                    } else {
-                        res.json({ resultCode: "search error" });
-                    }
-                }
-            );
-        }
-    });
+  connected.query(
+    queries.searchUser,
+    [search_value, search_value, search_value, search_value, search_value],
+    (err, results) => {
+      if (err) throw err;
+      if (!results.length) return res.json({ resultCode: "search error" });
+      return res.json(results);
+    }
+  );
 };
+
+// ------------------ Get All Users ------------------
 const getAllUser = (req, res) => {
-    jwt.verify(req.token, secretkey, (token_err, result) => {
-        if (token_err) {
-            return SendError401(res, EMessage.Unauthorized + " token error")
-        }
-        connected.query(queries.getAllUser, (err, result) => {
-            if (err) throw err
-            if (!result.length) {
-                return SendError404(res, EMessage.NotFound + "users")
-            }
-            return SendSuccess(res, result)
-        })
-    })
-}
-const getOneUser = async (req, res) => {
-    const { employee_id } = req.body;
-    if (!employee_id) {
-        return SendError400(res, EMessage.BadRequest + " no employee_id")
-    }
-    jwt.verify(req.token, secretkey, (token_err, rstoken) => {
-        if (token_err) {
-            return SendError401(res, EMessage.Unauthorized + "token error")
-        }
-        connected.query(queries.getOneUser, [employee_id], (err, result) => {
-            if (err) throw err;
-            if (!result.length) {
-                return SendError404(res, EMessage.NotFound + " this user ")
-            }
-            return SendSuccess(res, result[0])
-        })
+  connected.query(queries.getAllUser, (err, result) => {
+    if (err) throw err;
+    if (!result.length) return SendError404(res, "No users found");
+    return SendSuccess(res, result);
+  });
+};
 
-    })
-}
+// ------------------ Get One User ------------------
+const getOneUser = (req, res) => {
+  const { employee_id } = req.body;
+  if (!employee_id) return SendError400(res, "employee_id missing");
 
-// const upload_image = (req, res) => {
-//     const employee_id = req.body.employee_id || req.body.userId;
-//     const file = req.file;
+  connected.query(queries.getOneUser, [employee_id], (err, result) => {
+    if (err) throw err;
+    if (!result.length) return SendError404(res, "Employee not found");
+    return SendSuccess(res, result[0]);
+  });
+};
 
-//     if (!file) {
-//         return res.status(400).json({ resultCode: "please upload image first" });
-//     }
+// ------------------ Upload Image ------------------
+const upload_image = (req, res) => {
+  const employee_id = req.user.employee_id;
+  const file = req.file;
+  if (!file) return SendError400(res, "Please upload image first");
 
-//     jwt.verify(req.token, secretkey, (token_err, rstoken) => {
-//         if (token_err) {
-//             return res.status(403).json({ resultCode: "Token invalid or expired" });
-//         }
-
-//         connected.query(queries.checkEmpStatus, [employee_id], (err, results) => {
-//             if (err) {
-//                 console.error(err);
-//                 return res.status(500).json({ resultCode: "Database error" });
-//             }
-
-//             if (!results.length) {
-//                 return res.status(400).json({ msg: "Missing or invalid employee_id" });
-//             }
-//             connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
-//                 if (err) {
-//                     console.error(err);
-//                     return res.status(500).json({ resultCode: "internal server error" });
-//                 }
-
-//                 if (!result.affectedRows) {
-//                     return res.json({ resultCode: "cannot update stage 2" });
-//                 }
-
-//                 return res.json({
-//                     resultCode: "success",
-//                     imagePath: `http://localhost:7878/profile/${file.filename}`
-//                 });
-//             });
-//         });
-//     });
-// };
-const upload_image = async (req, res)=>{
-        const employee_id = req.body.employee_id || req.body.userId;
-    const file = req.file;
-        if (!file) {
-        return res.status(400).json({ resultCode: "please upload image first" });
-    }
-        jwt.verify(req.token, secretkey, (token_err, rstoken) => {
-        if (token_err) {
-            return res.status(403).json({ resultCode: "Token invalid or expired" });
-        }
-
-        connected.query(queries.upload_image,[file.filename, employee_id], (err, result)=>{
-                            if (err) {
-                    console.error(err);
-                    return res.status(500).json({ resultCode: "internal server error" });
-                }
-
-                if (!result.affectedRows) {
-                    return res.json({ resultCode: "cannot update stage 2" });
-                }
-
-                return res.json({
-                    resultCode: "success",
-                    imagePath: `http://localhost:7878/profile/${file.filename}`
-                });
-        })
-    
-    })
-    
-}
+  connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
+    if (err) return SendError500(res, err);
+    if (!result.affectedRows) return SendError400(res, "Cannot update image");
+    return res.json({
+      resultCode: "success",
+      imagePath: `http://localhost:7878/profile/${file.filename}`
+    });
+  });
+};
 
 
 

@@ -1,0 +1,21 @@
+const add_otRecord = `
+  INSERT INTO tbl_ot_records
+    (start_time, end_time, total_hours, ot_date, ot_type_id, lottory_type_id, created_at, updated_at)
+  VALUES
+    (?,?,?,?,1,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+`;
+
+const add_otRecordDetail = `
+  INSERT INTO tbl_ot_records_detail
+    (record_id, employee_id, add_by, created_at, updated_at)
+  VALUES
+    (?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+`;
+
+const getUserById = `SELECT first_name, last_name FROM tbl_employees WHERE employee_id = ?`
+
+module.exports = {
+  add_otRecord,
+  add_otRecordDetail,
+  getUserById
+};

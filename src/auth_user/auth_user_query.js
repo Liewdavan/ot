@@ -7,7 +7,7 @@ const checkEmpByName = `
       WHERE e.first_name = ?
       LIMIT 1
     `;
-const addEmployee = `INSERT INTO tbl_employees (first_name, last_name, phone_number, employee_password, role_id, add_by, created_at
+const addEmployee = `INSERT INTO tbl_employees (first_name, last_name,employee_password, phone_number,  role_id, add_by, created_at
 ) VALUES (?, ?, ?, ?, ?, ?, NOW())`;
 const checkPhoneNumber = `SELECT phone_number FROM tbl_employees WHERE phone_number =?`;
 const register = `INSERT INTO tbl_employees (first_name, employee_password, created_at, updated_at)VALUES (?, ?, NOW(), NOW())`;
