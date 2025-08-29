@@ -57,6 +57,17 @@ const loginUser = (req, res) => {
                 employee_id: employee.employee_id,
                 first_name: employee.first_name,
                 last_name: employee.last_name,
+                phone_number: employee.phone_number,
+
+                village_id: employee.village_id,
+                village_name: employee.village_name,
+
+                district_id: employee.district_id,
+                district_name: employee.district_name,
+
+                province_id: employee.province_id,
+                province_name: employee.province_name,
+
                 role_id: employee.role_id,
                 role_name: employee.role_name,
                 employee_status_id: employee.employee_status_id,
@@ -64,6 +75,8 @@ const loginUser = (req, res) => {
         });
     });
 };
+
+
 const addUser = async (req, res) => {
     try {
         const { first_name, last_name, employee_password, phone_number, role_id, village_id } = req.body;
