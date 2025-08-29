@@ -98,20 +98,7 @@ const dropDownOneAddress = (req, res) => {
         return res.status(200).json({
             status: 200,
             message: "success",
-            data: {
-                village: {
-                    id: row.village_id,
-                    name: row.village_name
-                },
-                district: {
-                    id: row.district_id,
-                    name: row.district_name
-                },
-                province: {
-                    id: row.province_id,
-                    name: row.province_name
-                }
-            }
+            data: result[0]
         });
     });
 };
@@ -119,6 +106,35 @@ const dropDownAllAddress = (req, res) => {
     // const { village_id } = req.body;
 
     connected.query(queries.dropDownAllAddress, (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({
+                status: 500,
+                message: "Database error"
+            });
+        }
+
+        if (!result.length) {
+            return res.status(404).json({
+                status: 404,
+                message: "Address not found"
+            });
+        }
+
+        const row = result[0];
+        return res.status(200).json({
+            status: 200,
+            message: "success",
+            data: result
+
+
+        });
+    });
+};
+const dropDownAllRole = (req, res) => {
+    // const { village_id } = req.body;
+
+    connected.query(queries.dropDownRole, (err, result) => {
         if (err) {
             console.error(err);
             return res.status(500).json({
@@ -182,5 +198,6 @@ module.exports={
     updateEmployeeAmin,
     updateEmployeeAddress,
     dropDownOneAddress,
-    dropDownAllAddress
+    dropDownAllAddress,
+    dropDownAllRole
 }

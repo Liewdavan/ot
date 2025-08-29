@@ -40,6 +40,7 @@ const dropDownOneAddress = `
         LEFT JOIN tbl_district d ON v.district_id = d.district_id
         LEFT JOIN tbl_province p ON d.province_id = p.province_id
     `;
+    const dropDownRole = `SELECT role_id, role_name FROM tbl_role`;
 
 module.exports = {
     checkPhoneNumber,
@@ -47,5 +48,6 @@ module.exports = {
     updateEmployeeAmin,
     updateEmployeeAddress,
     dropDownOneAddress,
-    dropDownAllAddress
+    dropDownAllAddress,
+    dropDownRole
 }
