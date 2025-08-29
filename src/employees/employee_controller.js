@@ -13,6 +13,7 @@ const updateEmployee = async (req, res) => {
     try {
         const {
             employee_id,
+            gender_id,
             first_name,
             last_name,
             phone_number,
@@ -24,6 +25,7 @@ const updateEmployee = async (req, res) => {
         connected.query(
             queries.updateEmployee
             [
+                gender_id,
                 first_name,
                 last_name,
                 phone_number,
@@ -41,7 +43,144 @@ const updateEmployee = async (req, res) => {
         return SendError500(res, EMessage.Server);
     }
 };
+const updateEmployeeAddress = async (req, res) => {
+    try {
+        const {
+            employee_id,
+            village_id
+        } = req.body;
+
+        if (!employee_id) return SendError400(res, "employee_id missing");
+
+        connected.query(
+            queries.updateEmployeeAddress
+            [
+                village_id,
+                employee_id
+            ],
+            (err, results) => {
+                if (err) throw err;
+                return SendSuccess(res, "User updated successfully");
+            }
+        );
+
+    } catch (error) {
+        console.error(error);
+        return SendError500(res, EMessage.Server);
+    }
+};
+const dropDownOneAddress = (req, res) => {
+    const { village_id } = req.body;
+
+    if (!village_id) {
+        return res.status(400).json({
+            status: 400,
+            message: "village_id is required"
+        });
+    }
+    connected.query(queries.dropDownOneAddress,[village_id], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({
+                status: 500,
+                message: "Database error"
+            });
+        }
+
+        if (!result.length) {
+            return res.status(404).json({
+                status: 404,
+                message: "Address not found"
+            });
+        }
+
+        const row = result[0];
+        return res.status(200).json({
+            status: 200,
+            message: "success",
+            data: {
+                village: {
+                    id: row.village_id,
+                    name: row.village_name
+                },
+                district: {
+                    id: row.district_id,
+                    name: row.district_name
+                },
+                province: {
+                    id: row.province_id,
+                    name: row.province_name
+                }
+            }
+        });
+    });
+};
+const dropDownAllAddress = (req, res) => {
+    // const { village_id } = req.body;
+
+    connected.query(queries.dropDownAllAddress, (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({
+                status: 500,
+                message: "Database error"
+            });
+        }
+
+        if (!result.length) {
+            return res.status(404).json({
+                status: 404,
+                message: "Address not found"
+            });
+        }
+
+        const row = result[0];
+        return res.status(200).json({
+            status: 200,
+            message: "success",
+            data: result
+
+
+        });
+    });
+};
+
+
+const updateEmployeeAmin = async (req, res) => {
+    try {
+        const {
+            employee_id,
+            first_name,
+            last_name,
+            role_id,
+        } = req.body;
+
+        if (!employee_id) return SendError400(res, "employee_id missing");
+
+        connected.query(
+            queries.updateEmployeeAmin
+            [
+                first_name,
+                last_name,
+                role_id,
+                employee_id
+            ],
+            (err, results) => {
+                if (err) throw err;
+                return SendSuccess(res, "User updated successfully");
+            }
+        );
+
+    } catch (error) {
+        console.error(error);
+        return SendError500(res, EMessage.Server);
+    }
+};
 
 module.exports={
-    updateEmployee
+    updateEmployee,
+    updateEmployeeAmin,
+    updateEmployeeAddress,
+    dropDownOneAddress,
+    dropDownAllAddress
 }

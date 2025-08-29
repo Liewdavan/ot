@@ -1,0 +1,27 @@
+//call express function
+const { Router } = require('express');
+//set router
+const router = Router();
+const { verifyToken, VerifyPermission, upload } = require('../middleware/verify.js')
+
+const employee_controller = require('../src/employees/employee_controller.js');
+const { verify } = require('jsonwebtoken');
+
+router.put('/update/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.updateEmployeeAmin);
+router.put('/update/employee/profile', verifyToken, employee_controller.updateEmployee);
+router.put('/update/employee/address', verifyToken, employee_controller.updateEmployeeAddress);
+router.post('/dropdown/village/one', verifyToken, employee_controller.dropDownOneAddress)
+router.post('/dropdown/village/all', verifyToken, employee_controller.dropDownAllAddress)
+
+
+
+
+
+
+//
+
+
+
+
+//export route to  server file
+module.exports = router;

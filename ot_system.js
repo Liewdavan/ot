@@ -9,6 +9,7 @@ const path = require("path");
 
 const router_authUser = require('./router/auth_user')
 const router_manage_ot = require('./router/manage_ot.js')
+const router_master_data = require('./router/master_data.js')
 
 
 const app = express();
@@ -29,5 +30,7 @@ app.use((req, res, next) => {
 // router
 app.use("/authUser", router_authUser);
 app.use("/manageOt", router_manage_ot);
+app.use("/masterdata", router_master_data);
+
 
 app.listen(port, () => console.log(`✅ app listen on port ${port}`));
