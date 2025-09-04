@@ -10,8 +10,7 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 
 
 const updateEmployee = async (req, res) => {
-    try {
-        const {
+            const {
             employee_id,
             gender_id,
             first_name,
@@ -19,11 +18,12 @@ const updateEmployee = async (req, res) => {
             phone_number,
             role_id,
         } = req.body;
+    try {
 
         if (!employee_id) return SendError400(res, "employee_id missing");
 
         connected.query(
-            queries.updateEmployee
+            queries.updateEmployee,
             [
                 gender_id,
                 first_name,
@@ -45,28 +45,40 @@ const updateEmployee = async (req, res) => {
 };
 const updateEmployeeAddress = async (req, res) => {
     try {
-        const {
-            employee_id,
-            village_id
-        } = req.body;
+        const { employee_id, village_id } = req.body;
 
-        if (!employee_id) return SendError400(res, "employee_id missing");
+        if (!employee_id) {
+            return SendError400(res, "employee_id is required.");
+        }
+        if (!village_id) {
+            return SendError400(res, "village_id is required.");
+        }
 
         connected.query(
-            queries.updateEmployeeAddress
-            [
-                village_id,
-                employee_id
-            ],
-            (err, results) => {
-                if (err) throw err;
-                return SendSuccess(res, "User updated successfully");
+            queries.updateEmployeeAddress, 
+            [village_id, employee_id],       
+            (err, results) => {              
+
+                if (err) {
+                    console.error("Database error on update address:", err);
+
+                    return SendError500(res, "Database operation failed.");
+                }
+
+
+                if (results.affectedRows === 0) {
+
+                    return SendError404(res, "Employee not found or address is already the same.");
+                }
+
+                return SendSuccess(res, "User address updated successfully.");
             }
         );
 
     } catch (error) {
-        console.error(error);
-        return SendError500(res, EMessage.Server);
+
+        console.error("Server error in updateEmployeeAddress:", error);
+        return SendError500(res, "An internal server error occurred.");
     }
 };
 const dropDownOneAddress = (req, res) => {

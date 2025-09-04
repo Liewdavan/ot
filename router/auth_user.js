@@ -17,7 +17,7 @@ router.post('/getAll/employee', verifyToken, VerifyPermission(["superAdmin", "ad
 router.post('/getOne/employee', verifyToken, auth_user_controller.getOneUser);
 router.put("/upload/image", upload.single('image'), verifyToken, auth_user_controller.upload_image);
 
-
+                                                                                        
 
 //export route to  server file
 module.exports = router;
