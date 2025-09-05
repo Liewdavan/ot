@@ -18,5 +18,15 @@ router.put('/update/employee/address', verifyToken, employee_controller.updateEm
 router.post('/dropdown/village/one', verifyToken, employee_controller.dropDownOneAddress)
 router.post('/dropdown/village/all', verifyToken, employee_controller.dropDownAllAddress)
 router.post('/dropdown/role/all', verifyToken, employee_controller.dropDownAllRole)
+
+
+// add report
+const report_controller  = require("../src/report_problem/report_controller.js")
+router.post('/add/report', verifyToken, report_controller.addReport);
+router.post('/getAll/report', verifyToken, report_controller.getAllReport);
+router.post('/getOne/report', verifyToken, report_controller.getOneReport)
+
+
+
 //export route to  server file
 module.exports = router;

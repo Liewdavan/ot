@@ -31,7 +31,7 @@ const add_ot = (req, res) => {
         try {
             const add_by = decoded.employee_id;
 
-            // ใช้ moment แปลงเวลา
+            // use moment for fix the times
             const start = moment(start_time, "HH:mm", true);
             const end = moment(end_time, "HH:mm", true);
 
