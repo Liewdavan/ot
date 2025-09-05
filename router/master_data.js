@@ -13,7 +13,7 @@ router.post('/getAll/employee', verifyToken, VerifyPermission(["superAdmin", "ad
 
 
 
-router.put('/update/employee/profile', verifyToken, employee_controller.updateProfile);
+router.put('/update/employee/profile', verifyToken, employee_controller.updateEmployee);
 router.put('/update/employee/address', verifyToken, employee_controller.updateEmployeeAddress);
 router.post('/dropdown/village/one', verifyToken, employee_controller.dropDownOneAddress)
 router.post('/dropdown/village/all', verifyToken, employee_controller.dropDownAllAddress)
