@@ -11,12 +11,11 @@ router.post('/register/user', auth_user_controller.register_user); //for admin, 
 router.post('/add/user', verifyToken, VerifyPermission(["superAdmin", "admin"]),auth_user_controller.addUser); // for admin, Super Admin
 router.put('/update/user', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.updateUser);
 
-router.delete('/delete/users', verifyToken, VerifyPermission(["superAdmin"]), auth_user_controller.deleteUsers);
+router.delete('/delete/users', verifyToken, VerifyPermission(["superAdmin","admin"]), auth_user_controller.deleteUsers);
 router.post('/search/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.searchUser);
 router.post('/getAll/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.getAllUser);
 router.post('/getOne/employee', verifyToken, auth_user_controller.getOneUser);
 router.put("/upload/image", upload.single('image'), verifyToken, auth_user_controller.upload_image);
-
 
 
 //export route to  server file

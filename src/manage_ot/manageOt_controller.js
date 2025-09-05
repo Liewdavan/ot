@@ -17,7 +17,7 @@ const add_ot = (req, res) => {
         start_time, // format: "HH:mm"
         end_time,   // format: "HH:mm"
         ot_date,    // format: "YYYY-MM-DD"
-        
+        ot_type_id = 1,
     } = req.body;
 
     const token = req.headers.authorization?.split(" ")[1];
@@ -46,7 +46,7 @@ const add_ot = (req, res) => {
 
             connected.query(
                 queries.add_otRecord,
-                [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, ],
+                [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, ot_type_id],
                 (err, result) => {
                     if (err) {
                         console.error("Error add_otRecord:", err);
@@ -154,6 +154,20 @@ const sumEmployeeOt = (req, res) => {
   });
 };
 
+const dropdownEmployees = (req, res) => {
+  const token = req.headers.authorization?.split(" ")[1];
+  if (!token) return SendError401(res, "No token provided");
+  jwt.verify(token, secretkey, (err) => {
+    if (err) return SendError401(res, "Token invalid");
+    connected.query(queries.dropdownEmployees, (qErr, results) => {
+      if (qErr) {
+        console.error(qErr);
+        return SendError500(res, "Database error");
+      }
+      return SendSuccess(res, results);
+    });
+  });
+};
 
 
 
@@ -161,5 +175,6 @@ const sumEmployeeOt = (req, res) => {
 module.exports = {
     add_ot,
     getEmployeeOTByYear,
-    sumEmployeeOt
+    sumEmployeeOt,
+    dropdownEmployees
 }

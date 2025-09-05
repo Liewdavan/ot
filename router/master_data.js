@@ -7,8 +7,13 @@ const { verifyToken, VerifyPermission, upload } = require('../middleware/verify.
 const employee_controller = require('../src/employees/employee_controller.js');
 const { verify } = require('jsonwebtoken');
 
+router.post('/add/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.addEmployee);
 router.put('/update/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.updateEmployeeAmin);
-router.put('/update/employee/profile', verifyToken, employee_controller.updateEmployee);
+router.post('/getAll/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.getAllEmployees);
+
+
+
+router.put('/update/employee/profile', verifyToken, employee_controller.updateProfile);
 router.put('/update/employee/address', verifyToken, employee_controller.updateEmployeeAddress);
 router.post('/dropdown/village/one', verifyToken, employee_controller.dropDownOneAddress)
 router.post('/dropdown/village/all', verifyToken, employee_controller.dropDownAllAddress)

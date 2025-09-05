@@ -8,30 +8,49 @@ const connected = require("../../connection/connection.js");
 const { EMessage, SMessage, Role, StatusOrder } = require("../../service/message.js")
 const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendError404, SendError500 } = require("../../service/response.js")
 
-
-const updateEmployee = async (req, res) => {
+const addEmployee = async (req, res) => {
     try {
-        const {
-            employee_id,
+        const { first_name, last_name, role_id } = req.body;
+        const add_by = req.user.employee_id;
+
+        if (!first_name || !last_name || !role_id) {
+            return SendError400(res, EMessage.BadRequest + " please input all fields");
+        }
+        connected.query(
+            queries.addEmployee,
+            [first_name, last_name, role_id, add_by],
+            (err, results) => {
+                if (err) return SendError400(res, err);
+                return SendCreate(res, "Employee created successfully");
+            }
+        );
+    } catch (error) {
+        console.error(error);
+        return SendError500(res, EMessage.Server);
+    }
+};
+const updateProfile = async (req, res) => {
+    const {
+        employee_id,
+        gender_id,
+        first_name,
+        last_name,
+        phone_number,
+        role_id,
+    } = req.body;
+    try {
+
+        if (!employee_id) return SendError400(res, "employee_id missing");
+
+        connected.query(
+            queries.updateEmployee, [
             gender_id,
             first_name,
             last_name,
             phone_number,
             role_id,
-        } = req.body;
-
-        if (!employee_id) return SendError400(res, "employee_id missing");
-
-        connected.query(
-            queries.updateEmployee
-            [
-                gender_id,
-                first_name,
-                last_name,
-                phone_number,
-                role_id,
-                employee_id
-            ],
+            employee_id
+        ],
             (err, results) => {
                 if (err) throw err;
                 return SendSuccess(res, "User updated successfully");
@@ -54,7 +73,7 @@ const updateEmployeeAddress = async (req, res) => {
 
         connected.query(
             queries.updateEmployeeAddress
-            [
+            , [
                 village_id,
                 employee_id
             ],
@@ -78,7 +97,7 @@ const dropDownOneAddress = (req, res) => {
             message: "village_id is required"
         });
     }
-    connected.query(queries.dropDownOneAddress,[village_id], (err, result) => {
+    connected.query(queries.dropDownOneAddress, [village_id], (err, result) => {
         if (err) {
             console.error(err);
             return res.status(500).json({
@@ -160,8 +179,6 @@ const dropDownAllRole = (req, res) => {
         });
     });
 };
-
-
 const updateEmployeeAmin = async (req, res) => {
     try {
         const {
@@ -175,7 +192,7 @@ const updateEmployeeAmin = async (req, res) => {
 
         connected.query(
             queries.updateEmployeeAmin
-            [
+            , [
                 first_name,
                 last_name,
                 role_id,
@@ -192,12 +209,22 @@ const updateEmployeeAmin = async (req, res) => {
         return SendError500(res, EMessage.Server);
     }
 };
+const getAllEmployees = (req, res) => {
+    connected.query(queries.getAllEmployees, (err, result) => {
+        if (err) throw err;
+        if (!result.length) return SendError404(res, "No users found");
+        return SendSuccess(res, result);
+    });
+};
 
-module.exports={
-    updateEmployee,
+
+module.exports = {
+    updateProfile,
     updateEmployeeAmin,
     updateEmployeeAddress,
     dropDownOneAddress,
     dropDownAllAddress,
-    dropDownAllRole
+    dropDownAllRole,
+    addEmployee,
+    getAllEmployees
 }

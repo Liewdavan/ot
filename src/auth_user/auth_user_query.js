@@ -51,7 +51,7 @@ WHERE e.first_name LIKE ?
    OR r.role_name LIKE ? 
    OR e.created_at LIKE ?;
 `
-const getAllUser = `SELECT gender,CONCAT( first_name, " ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees
+const getAllUser = `SELECT employee_id, gender, CONCAT( first_name, " ",last_name) AS full_name, phone_number, role_name, created_at FROM tbl_employees
 LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
 LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id `
 const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees
