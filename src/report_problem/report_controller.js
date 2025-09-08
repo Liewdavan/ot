@@ -39,8 +39,6 @@ const addReport = (req, res) => {
         return SendError500(res, "Server error");
     }
 };
-
-
 const getAllReport = (req, res) => {
 
     connected.query(queries.getAllReport, (err, result) => {
@@ -65,6 +63,51 @@ const getOneReport = (req, res) => {
         return SendAlready(res, SMessage.SelectOne, result[0]);
     });
 };
+const updateReport = (req, res) => {
+    try {
+        const { description_id, lottory_type_id, record_id, listDescription } = req.body;
+
+        if (!description_id) {
+            return SendError400(res, EMessage.BadRequest + " please provide description_id");
+        }
+        if (!lottory_type_id) {
+            return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
+        }
+                if (!record_id) {
+            return SendError400(res, EMessage.BadRequest + " please add the record_id");
+        }
+        if (!Array.isArray(listDescription) || listDescription.length === 0) {
+            return SendError400(res, EMessage.BadRequest + " please add at least one description");
+        }
+
+        let updated = 0;
+
+        listDescription.forEach((item, index) => {
+            connected.query(
+                queries.updateReportProblem,
+                [lottory_type_id, item.description, record_id, item.bank_id, description_id],
+                (err, result) => {
+                    if (err) {
+                        console.error("DB Error:", err);
+                        return SendError500(res, "Database error");
+                    }
+
+                    updated += result.affectedRows;
+
+                    // ส่ง response หลัง loop เสร็จ
+                    if (index === listDescription.length - 1) {
+                        return SendSuccess(res, "Update successful", { updated });
+                    }
+                }
+            );
+        });
+
+    } catch (error) {
+        console.error("updateReport Error:", error);
+        return SendError500(res, "Server error");
+    }
+};
+
 
 
 // const addReports = (req, res) => {
@@ -97,5 +140,6 @@ module.exports = {
     addReport,
     // addReports,
     getAllReport,
-    getOneReport
+    getOneReport,
+    updateReport
 }

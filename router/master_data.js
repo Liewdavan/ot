@@ -25,8 +25,6 @@ const report_controller  = require("../src/report_problem/report_controller.js")
 router.post('/add/report', verifyToken, report_controller.addReport);
 router.post('/getAll/report', verifyToken, report_controller.getAllReport);
 router.post('/getOne/report', verifyToken, report_controller.getOneReport)
-
-
-
+router.put('/update/report', verifyToken, report_controller.updateReport)
 //export route to  server file
 module.exports = router;
