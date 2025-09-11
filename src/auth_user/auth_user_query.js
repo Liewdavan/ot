@@ -29,15 +29,32 @@ const checkEmpByName = `
   LIMIT 1
 `;
 
-const addUser = `INSERT INTO tbl_employees (first_name, last_name,employee_password, phone_number,  role_id,village_id, add_by, created_at
-) VALUES (?, ?, ?, ?, ?, ?,?, NOW())`;
-const checkPhoneNumber = `SELECT phone_number FROM tbl_employees WHERE phone_number =?`;
+const addUser = `INSERT INTO tbl_employees (
+    first_name, 
+    last_name, 
+    gender_id, 
+    employee_password, 
+    phone_number,  
+    role_id, 
+    village_id, 
+    add_by, 
+    created_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
+ const checkPhoneNumberAdd = `
+  SELECT employee_id 
+  FROM tbl_employees 
+  WHERE phone_number = ?;
+`;
+const checkPhoneNumber = `
+    SELECT employee_id 
+    FROM tbl_employees 
+    WHERE phone_number = ? AND employee_id != ?;
+`;
+const updateUser = `CALL UpdateEmployee(?, ?, ?, ?, ?, ?, ?, ?);`;
 const register = `INSERT INTO tbl_employees (first_name, employee_password, created_at, updated_at)VALUES (?, ?, NOW(), NOW())`;
-const updateUser = `CALL UpdateEmployee(?,?,?,?,?,?,?)`;
 const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
-const searchUser = ` 
-SELECT 
+const searchUser = ` SELECT 
     e.first_name, 
     e.last_name, 
     e.phone_number,
@@ -51,9 +68,40 @@ WHERE e.first_name LIKE ?
    OR r.role_name LIKE ? 
    OR e.created_at LIKE ?;
 `
-const getAllUser = `SELECT employee_id, gender, CONCAT( first_name, " ",last_name) AS full_name, phone_number, role_name, created_at FROM tbl_employees
-LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
-LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id `
+const getAllUser = `SELECT
+    e.employee_id,
+    e.first_name,
+    e.last_name,
+    e.phone_number,
+    e.created_at,
+    g.gender AS gender,
+    e.gender_id,
+    r.role_name,
+    e.role_id,
+    es.employee_status_name AS status,
+    e.employee_status_id,
+    v.village_id,
+    d.district_id,
+    p.province_id,
+    CONCAT(e.first_name, ' ', e.last_name) AS full_name
+FROM
+    tbl_employees e
+LEFT JOIN
+    tbl_gender g ON e.gender_id = g.gender_id
+LEFT JOIN
+    tbl_role r ON e.role_id = r.role_id
+LEFT JOIN
+    tbl_employee_status es ON e.employee_status_id = es.employee_status_id
+LEFT JOIN
+    tbl_village v ON e.village_id = v.village_id
+LEFT JOIN 
+    tbl_district d ON v.district_id = d.district_id
+LEFT JOIN
+    tbl_province p ON d.province_id = p.province_id
+GROUP BY 
+    e.employee_id -- << เพิ่มบรรทัดนี้เข้ามา
+ORDER BY
+    e.employee_id DESC;`
 const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees
 LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
 LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id WHERE employee_id = ?`
@@ -71,7 +119,8 @@ module.exports = {
     getAllUser,
     getOneUser,
     upload_image,
-    getSuperAdminPassword
+    getSuperAdminPassword,
+    checkPhoneNumberAdd
 
 
 }

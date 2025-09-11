@@ -79,14 +79,15 @@ const loginUser = (req, res) => {
 
 const addUser = async (req, res) => {
     try {
-        const { first_name, last_name, employee_password, phone_number, role_id, village_id } = req.body;
+
+        const { first_name, last_name, gender_id, employee_password, phone_number, role_id, village_id } = req.body;
         const add_by = req.user.employee_id;
 
-        if (!first_name || !last_name || !employee_password || !phone_number || !role_id) {
+        if (!first_name || !last_name || !gender_id || !employee_password || !phone_number || !role_id || !village_id) {
             return SendError400(res, EMessage.BadRequest + " please input all fields");
         }
 
-        connected.query(queries.checkPhoneNumber, [phone_number], async (err, results) => {
+        connected.query(queries.checkPhoneNumberAdd, [phone_number], async (err, results) => {
             if (err) return SendError400(res, err);
             if (results.length > 0) return SendAlready(res, "Phone number already exists");
 
@@ -94,7 +95,7 @@ const addUser = async (req, res) => {
 
             connected.query(
                 queries.addUser,
-                [first_name, last_name, hashedPassword, phone_number, role_id, village_id, add_by],
+                [first_name, last_name, gender_id, hashedPassword, phone_number, role_id, village_id, add_by],
                 (err, results) => {
                     if (err) return SendError400(res, err);
                     return SendCreate(res, "Employee created successfully");
@@ -109,30 +110,34 @@ const addUser = async (req, res) => {
 // ------------------ Update User ------------------
 const updateUser = async (req, res) => {
     try {
-        const { employee_id, first_name, last_name, phone_number, employee_password, role_id, employee_status_id } = req.body;
+        const { employee_id, first_name, last_name, gender_id, phone_number, role_id, employee_status_id, village_id } = req.body;
 
-        if (!employee_id || !first_name || !last_name || !phone_number || !employee_password || !role_id || !employee_status_id) {
+        if (!employee_id || !first_name || !last_name || !gender_id || !phone_number || !role_id || !employee_status_id || !village_id) {
             return SendError400(res, EMessage.BadRequest + " please input all fields");
         }
-
-        const hashedPassword = await bcrypt.hash(employee_password, 10);
-
-        connected.query(queries.checkPhoneNumber, [phone_number], (err, results) => {
-            if (err) throw err;
-            if (results.length > 0) return SendAlready(res, "Phone number already exists");
-
+        connected.query(queries.checkPhoneNumber, [phone_number, employee_id], (err, results) => {
+            if (err) {
+                console.error(err);
+                return SendError500(res, EMessage.Server, err);
+            }
+            if (results.length > 0) {
+                return SendAlready(res, "Phone number already exists for another employee");
+            }
             connected.query(
-                queries.updateUser,
-                [employee_id, first_name, last_name, phone_number, hashedPassword, role_id, employee_status_id],
+                queries.updateUser, 
+                [employee_id, first_name, last_name, gender_id, phone_number, role_id, employee_status_id, village_id],
                 (err, results) => {
-                    if (err) throw err;
+                    if (err) {
+                        console.error(err);
+                        return SendError500(res, EMessage.Server, err);
+                    }
                     return SendSuccess(res, SMessage.Update + " employee successfully");
                 }
             );
         });
     } catch (error) {
         console.error(error);
-        return SendError500(res, EMessage.Server);
+        return SendError500(res, EMessage.Server, error);
     }
 };
 
