@@ -26,5 +26,10 @@ router.post('/add/report', verifyToken, report_controller.addReport);
 router.post('/getAll/report', verifyToken, report_controller.getAllReport);
 router.post('/getOne/report', verifyToken, report_controller.getOneReport)
 router.put('/update/report', verifyToken, report_controller.updateReport)
+
+
+//  sum ot hours in the month
+const manageOt_controller = require('../src/manage_ot/manageOt_controller.js');
+router.post('/report/otHours', verifyToken, manageOt_controller.reportOtHours);
 //export route to  server file
 module.exports = router;

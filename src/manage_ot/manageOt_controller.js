@@ -3,7 +3,7 @@ const { SECRETKEY } = require("../../config/config.js");
 const secretkey = SECRETKEY;
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const queries = require("./manageOt_query.js")
+const queries = require("./manageOt_query.js").default
 const connected = require("../../connection/connection.js");
 const { EMessage, SMessage, Role, StatusOrder } = require("../../service/message.js")
 const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendError404, SendError500 } = require("../../service/response.js")
@@ -124,50 +124,72 @@ const getEmployeeOTByYear = (req, res) => {
     });
 };
 const sumEmployeeOt = (req, res) => {
-  const {  year,month } = req.body;
-  const token = req.headers.authorization?.split(" ")[1];
+    const { year, month } = req.body;
+    const token = req.headers.authorization?.split(" ")[1];
 
-  if (!token) return SendError401(res, "No token provided");
+    if (!token) return SendError401(res, "No token provided");
 
-  jwt.verify(token, secretkey, (token_err, decoded) => {
-    if (token_err) {
-      return SendError401(res, EMessage.Unauthorized + " token error");
+    jwt.verify(token, secretkey, (token_err, decoded) => {
+        if (token_err) {
+            return SendError401(res, EMessage.Unauthorized + " token error");
+        }
+
+        connected.query(queries.EmployeeOTByMonth, [year, month], (err, results) => {
+            if (err) {
+                console.error("DB error:", err);
+                return SendError500(res, "Database error");
+            }
+            const daily_records = results[0] || [];
+            const monthly_summary = results[1] || [];
+
+            if (!daily_records.length && !monthly_summary.length) {
+                return SendError404(res, EMessage.NotFound + " this month");
+            }
+
+            return SendSuccess(res, {
+                daily_records,
+                monthly_summary,
+            });
+        });
+    });
+};
+const dropdownEmployees = (req, res) => {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) return SendError401(res, "No token provided");
+    jwt.verify(token, secretkey, (err) => {
+        if (err) return SendError401(res, "Token invalid");
+        connected.query(queries.dropdownEmployees, (qErr, results) => {
+            if (qErr) {
+                console.error(qErr);
+                return SendError500(res, "Database error");
+            }
+            return SendSuccess(res, results);
+        });
+    });
+};
+
+const reportOtHours = (req, res) => {
+    const { ot_date, ot_date_end } = req.body;
+
+    if (!ot_date || !ot_date_end) {
+        return SendError400(res, "OT date and OT date end are required");
     }
 
-    connected.query(queries.EmployeeOTByMonth, [ year,month], (err, results) => {
-      if (err) {
-        console.error("DB error:", err);
-        return SendError500(res, "Database error");
-      }
-      const daily_records = results[0] || [];
-      const monthly_summary = results[1] || [];
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) return SendError401(res, "No token provided");
 
-      if (!daily_records.length && !monthly_summary.length) {
-        return SendError404(res, EMessage.NotFound + " this month");
-      }
+    jwt.verify(token, secretkey, (err) => {
+        if (err) return SendError401(res, "Token invalid");
 
-      return SendSuccess(res, {
-        daily_records,
-        monthly_summary,
-      });
+        connected.query(queries.reportOtHours, [ot_date, ot_date_end], (qErr, results) => {
+            if (qErr) {
+                console.error(qErr);
+                return SendError500(res, "Database error");
+            }
+            return SendSuccess(res, results);
+        });
     });
-  });
-};
-
-const dropdownEmployees = (req, res) => {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) return SendError401(res, "No token provided");
-  jwt.verify(token, secretkey, (err) => {
-    if (err) return SendError401(res, "Token invalid");
-    connected.query(queries.dropdownEmployees, (qErr, results) => {
-      if (qErr) {
-        console.error(qErr);
-        return SendError500(res, "Database error");
-      }
-      return SendSuccess(res, results);
-    });
-  });
-};
+}
 
 
 
@@ -176,5 +198,6 @@ module.exports = {
     add_ot,
     getEmployeeOTByYear,
     sumEmployeeOt,
-    dropdownEmployees
+    dropdownEmployees,
+    reportOtHours
 }

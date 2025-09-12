@@ -123,8 +123,9 @@ const updateUser = async (req, res) => {
             if (results.length > 0) {
                 return SendAlready(res, "Phone number already exists for another employee");
             }
+            //
             connected.query(
-                queries.updateUser, 
+                queries.updateUser,
                 [employee_id, first_name, last_name, gender_id, phone_number, role_id, employee_status_id, village_id],
                 (err, results) => {
                     if (err) {
@@ -201,20 +202,20 @@ const getOneUser = (req, res) => {
 };
 
 // ------------------ Upload Image ------------------
- const upload_image = (req, res) => {
-        const employee_id = req.user.employee_id;
-        const file = req.file;
-        if (!file) return SendError400(res, "Please upload image first");
+const upload_image = (req, res) => {
+    const employee_id = req.user.employee_id;
+    const file = req.file;
+    if (!file) return SendError400(res, "Please upload image first");
 
-        connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
-            if (err) return SendError500(res, err);
-            if (!result.affectedRows) return SendError400(res, "Cannot update image");
-            return res.json({
-                resultCode: "success",
-                imagePath: `http://localhost:7878/profile/${file.filename}`
-            });
+    connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
+        if (err) return SendError500(res, err);
+        if (!result.affectedRows) return SendError400(res, "Cannot update image");
+        return res.json({
+            resultCode: "success",
+            imagePath: `http://localhost:7878/profile/${file.filename}`
         });
-    };
+    });
+};
 
 
 const deleteUsers = async (req, res) => {
@@ -259,12 +260,12 @@ const deleteUsers = async (req, res) => {
                 if (!empResults.length) {
                     return SendError404(res, "ບໍ່ພົບຜູ້ໃຊ້ທີ່ຈະຖືກລົບ");
                 }
-                
+
                 // ປ້ອງກັນບໍ່ໃຫ້ Admin ລົບບັນຊີຂອງຕົນເອງ
                 if (parseInt(userToDeleteId, 10) === adminId) {
                     return SendError400(res, "ບໍ່ສາມາດລົບບັນຊີຂອງຕົນເອງໄດ້");
                 }
-                
+
                 // // ປ້ອງກັນການລົບຜູ້ໃຊ້ທີ່ສະຖານະເປັນ active
                 // if (empResults[0].employee_status_id === 1) {
                 //     return SendError400(res, "ບໍ່ສາມາດລົບຜູ້ໃຊ້ທີ່ຍັງເປັນ active ໄດ້");

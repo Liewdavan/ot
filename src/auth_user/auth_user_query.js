@@ -72,6 +72,7 @@ const getAllUser = `SELECT
     e.employee_id,
     e.first_name,
     e.last_name,
+    CONCAT(e.first_name, ' ', e.last_name) AS full_name,
     e.phone_number,
     e.created_at,
     g.gender AS gender,
@@ -82,8 +83,8 @@ const getAllUser = `SELECT
     e.employee_status_id,
     v.village_id,
     d.district_id,
-    p.province_id,
-    CONCAT(e.first_name, ' ', e.last_name) AS full_name
+    p.province_id
+
 FROM
     tbl_employees e
 LEFT JOIN
@@ -99,7 +100,7 @@ LEFT JOIN
 LEFT JOIN
     tbl_province p ON d.province_id = p.province_id
 GROUP BY 
-    e.employee_id -- << เพิ่มบรรทัดนี้เข้ามา
+    e.employee_id 
 ORDER BY
     e.employee_id DESC;`
 const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees

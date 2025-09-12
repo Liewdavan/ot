@@ -73,7 +73,7 @@ const updateReport = (req, res) => {
         if (!lottory_type_id) {
             return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
         }
-                if (!record_id) {
+        if (!record_id) {
             return SendError400(res, EMessage.BadRequest + " please add the record_id");
         }
         if (!Array.isArray(listDescription) || listDescription.length === 0) {
@@ -107,9 +107,6 @@ const updateReport = (req, res) => {
         return SendError500(res, "Server error");
     }
 };
-
-
-
 // const addReports = (req, res) => {
 //     try {
 //         const { lottory_type_id, record_id, listDescription } = req.body;
