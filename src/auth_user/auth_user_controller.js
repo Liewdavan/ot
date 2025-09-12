@@ -201,20 +201,20 @@ const getOneUser = (req, res) => {
 };
 
 // ------------------ Upload Image ------------------
-const upload_image = (req, res) => {
-    const employee_id = req.user.employee_id;
-    const file = req.file;
-    if (!file) return SendError400(res, "Please upload image first");
+ const upload_image = (req, res) => {
+        const employee_id = req.user.employee_id;
+        const file = req.file;
+        if (!file) return SendError400(res, "Please upload image first");
 
-    connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
-        if (err) return SendError500(res, err);
-        if (!result.affectedRows) return SendError400(res, "Cannot update image");
-        return res.json({
-            resultCode: "success",
-            imagePath: `http://localhost:7878/profile/${file.filename}`
+        connected.query(queries.upload_image, [file.filename, employee_id], (err, result) => {
+            if (err) return SendError500(res, err);
+            if (!result.affectedRows) return SendError400(res, "Cannot update image");
+            return res.json({
+                resultCode: "success",
+                imagePath: `http://localhost:7878/profile/${file.filename}`
+            });
         });
-    });
-};
+    };
 
 
 const deleteUsers = async (req, res) => {
