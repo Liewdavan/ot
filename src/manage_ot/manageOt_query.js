@@ -26,6 +26,8 @@ SELECT
     r.role_name,
     COUNT(DISTINCT o.ot_date) AS total_days_in_month,       
     SUM(TIMESTAMPDIFF(HOUR, o.start_time, o.end_time)) AS total_hours_in_month,  
+    MIN(o.ot_date) AS ot_date_start,
+    MAX(o.ot_date) AS ot_date_end,
     CONCAT(
         TIME(MIN(o.start_time)), ' - ', TIME(MAX(o.end_time))
     ) AS ເວລາເລີ່ມແລະສິ້ນສຸດ  
@@ -35,9 +37,7 @@ JOIN tbl_employees e ON d.employee_id = e.employee_id
 JOIN tbl_role r ON e.role_id = r.role_id
 WHERE o.ot_date BETWEEN ? AND ?
 GROUP BY e.employee_id, e.first_name, e.last_name, r.role_id, r.role_name
-ORDER BY e.employee_id ASC;
-
-    `
+ORDER BY e.employee_id ASC`
 
 export default {
   add_otRecord,
