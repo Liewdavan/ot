@@ -11,13 +11,13 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 
 
 const register_user = async (req, res) => {
-    const { first_name, employee_password } = req.body
+    const { first_name, last_name,role_id, employee_password } = req.body
 
     if (!first_name && !employee_password) {
         return res.json("no data")
     }
     const encryptPassword = await bcrypt.hash(employee_password, 10);
-    connected.query(queries.register, [first_name, encryptPassword], (err, results) => {
+    connected.query(queries.register, [first_name,last_name ,role_id, encryptPassword], (err, results) => {
         if (err) throw err;
         res.json("successful")
     })

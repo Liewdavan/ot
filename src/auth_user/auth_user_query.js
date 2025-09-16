@@ -51,7 +51,7 @@ const checkPhoneNumber = `
     WHERE phone_number = ? AND employee_id != ?;
 `;
 const updateUser = `CALL UpdateEmployee(?, ?, ?, ?, ?, ?, ?, ?);`;
-const register = `INSERT INTO tbl_employees (first_name, employee_password, created_at, updated_at)VALUES (?, ?, NOW(), NOW())`;
+const register = `INSERT INTO tbl_employees (first_name,last_name, role_id, employee_password, created_at, updated_at)VALUES (?,?, ?, ?, NOW(), NOW())`;
 const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
 const searchUser = ` SELECT 
@@ -82,8 +82,11 @@ const getAllUser = `SELECT
     es.employee_status_name AS status,
     e.employee_status_id,
     v.village_id,
+    v.village_name, -- ADD THIS
     d.district_id,
-    p.province_id
+    d.district_name, -- ADD THIS
+    p.province_id,
+    p.province_name  -- ADD THIS
 
 FROM
     tbl_employees e

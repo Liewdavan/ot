@@ -9,10 +9,8 @@ const updateEmployee = `UPDATE tbl_employees SET
             WHERE employee_id = ? `;
 
 const updateEmployeeAmin = `UPDATE tbl_employees SET
-                gender_id=?,
                 first_name = ?,
                 last_name = ?,
-                phone_number = ?,
                 role_id = ?,
                 updated_at = NOW()
             WHERE employee_id = ? `;
