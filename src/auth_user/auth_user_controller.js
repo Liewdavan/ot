@@ -11,19 +11,22 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 
 
 const register_user = async (req, res) => {
-    const { first_name, last_name,role_id, employee_password } = req.body
+    const { first_name, last_name, role_id, employee_password } = req.body
 
     if (!first_name && !employee_password) {
         return res.json("no data")
     }
     const encryptPassword = await bcrypt.hash(employee_password, 10);
-    connected.query(queries.register, [first_name,last_name ,role_id, encryptPassword], (err, results) => {
+    connected.query(queries.register, [first_name, last_name, role_id, encryptPassword], (err, results) => {
         if (err) throw err;
         res.json("successful")
     })
 };
 const loginUser = (req, res) => {
     const { first_name, employee_password } = req.body;
+    if (!first_name || !employee_password) {
+        return SendError400(res, EMessage.BadRequest + " please input all fields");
+    }
 
     connected.query(queries.checkEmpByName, [first_name], async (error, results) => {
         if (error) return SendError400(res, error);
@@ -39,12 +42,22 @@ const loginUser = (req, res) => {
             return SendError401(res, "Invalid first_name or password");
         }
 
+        const permissions = results
+            .filter(r => r.permission_id) 
+            .map(r => ({
+                permission_id: r.permission_id,
+                permissions_name: r.permission_name,
+                status: r.status
+            }));
+
+
         const accessToken = jwt.sign(
             {
                 employee_id: employee.employee_id,
                 employee_status_id: employee.employee_status_id,
                 role_id: employee.role_id,
                 role: employee.role_name,
+                permissions: permissions.map(p => p.name) 
             },
             secretkey,
             { expiresIn: "1d" }
@@ -71,7 +84,11 @@ const loginUser = (req, res) => {
                 role_id: employee.role_id,
                 role_name: employee.role_name,
                 employee_status_id: employee.employee_status_id,
+            
             },
+                permissions
+
+                
         });
     });
 };
@@ -143,27 +160,16 @@ const updateUser = async (req, res) => {
 };
 
 // ------------------ Delete User ------------------
-const deleteUser = async (req, res) => {
-    try {
-        const { employee_id } = req.body;
-        if (!employee_id) return SendError400(res, EMessage.BadRequest + " employee_id missing");
+const updateUserPassword = async (req, res) => {
+    const { employee_id, employee_password } = req.body;
+    if (!employee_id || !employee_password) return SendError400(res, EMessage.BadRequest + " please input all fields");
 
-        connected.query(queries.checkEmpStatus, [employee_id], (err, results) => {
-            if (err) throw err;
-            if (!results.length) return SendError404(res, "Employee not found");
-            if (results[0].employee_status_id === 1) return SendError400(res, "Cannot delete active user");
-
-            connected.query(queries.deleteUser, [employee_id], (err, results) => {
-                if (err) throw err;
-                return SendSuccess(res, SMessage.Delete + " successfully");
-            });
-        });
-    } catch (error) {
-        console.error(error);
-        return SendError500(res, EMessage.Server);
-    }
-};
-
+    const hashedPassword = await bcrypt.hash(employee_password, 10);
+    connected.query(queries.updateUserPassword, [hashedPassword, employee_id], (err, results) => {
+        if (err) return SendError400(res, err);
+        return SendSuccess(res, "Password updated successfully");
+    });
+}
 // ------------------ Search User ------------------
 const searchUser = (req, res) => {
     const { search_box } = req.body;
@@ -300,6 +306,7 @@ module.exports = {
     getAllUser,
     getOneUser,
     upload_image,
-    deleteUsers
+    deleteUsers,
+    updateUserPassword
 
 }

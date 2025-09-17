@@ -10,6 +10,7 @@ router.post('/login/user', auth_user_controller.loginUser);//for all user
 router.post('/register/user', auth_user_controller.register_user); //for admin, Super Admin
 router.post('/add/user', verifyToken, VerifyPermission(["superAdmin", "admin"]),auth_user_controller.addUser); // for admin, Super Admin
 router.put('/update/user', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.updateUser);
+router.put('/update/user/password', verifyToken, auth_user_controller.updateUserPassword);
 
 router.delete('/delete/users', verifyToken, VerifyPermission(["superAdmin","admin"]), auth_user_controller.deleteUsers);
 router.post('/search/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.searchUser);

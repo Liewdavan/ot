@@ -1,32 +1,40 @@
 // auth_user_query.js
 const checkEmpByName = `
-  SELECT 
-      e.employee_id, 
-      e.first_name, 
-      e.last_name,
-      e.employee_password, 
-      e.employee_status_id,
-      e.phone_number, 
+SELECT 
+    e.employee_id, 
+    e.first_name, 
+    e.last_name,
+    e.employee_password, 
+    e.employee_status_id,
+    e.phone_number, 
 
-      e.village_id,
-      v.village_name,
+    e.village_id,
+    v.village_name,
 
-      d.district_id,
-      d.district_name,
+    d.district_id,
+    d.district_name,
 
-      p.province_id,
-      p.province_name,
+    p.province_id,
+    p.province_name,
 
-      r.role_id,
-      r.role_name
+    r.role_id,
+    r.role_name,
 
-  FROM tbl_employees e
-  JOIN tbl_role r ON e.role_id = r.role_id
-  LEFT JOIN tbl_village v ON v.village_id = e.village_id
-  LEFT JOIN tbl_district d ON d.district_id = v.district_id
-  LEFT JOIN tbl_province p ON p.province_id = d.province_id
-  WHERE e.first_name = ?
-  LIMIT 1
+    pr.permission_id,
+    pmt.permission_name,
+    pr.status
+
+FROM tbl_employees e
+JOIN tbl_role r ON e.role_id = r.role_id
+LEFT JOIN tbl_village v ON v.village_id = e.village_id
+LEFT JOIN tbl_district d ON d.district_id = v.district_id
+LEFT JOIN tbl_province p ON p.province_id = d.province_id
+
+LEFT JOIN tbl_permission_role pr ON r.role_id = pr.role_id
+LEFT JOIN tbl_permission pmt ON pr.permission_id = pmt.permission_id
+
+WHERE e.first_name = ? 
+
 `;
 
 const addUser = `INSERT INTO tbl_employees (
@@ -111,6 +119,8 @@ LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
 LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id WHERE employee_id = ?`
 const upload_image = `update tbl_employees set image = ? where employee_id = ?`;
 const getSuperAdminPassword = `SELECT employee_password FROM tbl_employees WHERE role_id = 1 LIMIT 1`;
+
+const updateUserPassword = `UPDATE tbl_employees SET employee_password = ? WHERE employee_id = ?`;
 module.exports = {
     checkEmpByName,
     addUser,
@@ -124,7 +134,8 @@ module.exports = {
     getOneUser,
     upload_image,
     getSuperAdminPassword,
-    checkPhoneNumberAdd
+    checkPhoneNumberAdd,
+    updateUserPassword
 
 
 }

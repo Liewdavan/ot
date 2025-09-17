@@ -27,6 +27,9 @@ router.post('/getAll/report', verifyToken, report_controller.getAllReport);
 router.post('/getOne/report', verifyToken, report_controller.getOneReport)
 router.put('/update/report', verifyToken, report_controller.updateReport)
 
+const Permission = require("../src/permission/permission")
+router.post('/getAll/permission', verifyToken, Permission.getAllPermission);
+
 
 //  sum ot hours in the month
 const manageOt_controller = require('../src/manage_ot/manageOt_controller.js');

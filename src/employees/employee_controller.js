@@ -50,7 +50,7 @@ const updateEmployee = async (req, res) => {
     first_name,
     last_name,
     phone_number,
-    role_id,
+
   } = req.body;
 
   try {
@@ -58,7 +58,7 @@ const updateEmployee = async (req, res) => {
 
     connected.query(
       queries.updateEmployee,
-      [gender_id, first_name, last_name, phone_number, role_id, employee_id],
+      [gender_id, first_name, last_name, phone_number, employee_id],
       (err) => {
         if (err) throw err;
         return SendSuccess(res, "User updated successfully");
@@ -186,6 +186,7 @@ const updateEmployeeAmin = async (req, res) => {
 };
 
 const getAllEmployees = (req, res) => {
+
   connected.query(queries.getAllEmployees, (err, result) => {
     if (err) throw err;
     if (!result.length) return SendError404(res, "No users found");

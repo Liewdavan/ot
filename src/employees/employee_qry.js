@@ -4,7 +4,6 @@ const updateEmployee = `UPDATE tbl_employees SET
                 first_name = ?,
                 last_name = ?,  
                 phone_number = ?,
-                role_id = ?,
                 updated_at = CURRENT_DATE
             WHERE employee_id = ? `;
 
