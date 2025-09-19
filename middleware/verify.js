@@ -12,25 +12,25 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers["authorization"];
   if (!authHeader) {
-    return res.status(401).json({ success: false, message: "❌ No token provided" });
+    return res.status(401).json({ success: false, message: " No token provided" });
   }
 
   const token = authHeader.split(" ")[1]; // Bearer <token>
   if (!token) {
-    return res.status(401).json({ success: false, message: "❌ Token missing" });
+    return res.status(401).json({ success: false, message: " Token missing" });
   }
 
   jwt.verify(token, secretkey, (err, decoded) => {
     if (err) {
       return res.status(403).json({ success: false, message: "Invalid token" });
     }
-    req.user = decoded; // ✅ ข้อมูล user จาก token
+    req.user = decoded; 
     next();
   });
 };
 
 
-// ✅ Verify Permission Middleware (Debug Ready)
+//  Verify Permission Middleware (Debug Ready)
 const VerifyPermission = (allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {

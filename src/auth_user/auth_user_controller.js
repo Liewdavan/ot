@@ -43,7 +43,7 @@ const loginUser = (req, res) => {
         }
 
         const permissions = results
-            .filter(r => r.permission_id) 
+            .filter(r => r.permission_id)
             .map(r => ({
                 permission_id: r.permission_id,
                 permissions_name: r.permission_name,
@@ -57,7 +57,7 @@ const loginUser = (req, res) => {
                 employee_status_id: employee.employee_status_id,
                 role_id: employee.role_id,
                 role: employee.role_name,
-                permissions: permissions.map(p => p.name) 
+                permissions: permissions.map(p => p.name)
             },
             secretkey,
             { expiresIn: "1d" }
@@ -84,11 +84,11 @@ const loginUser = (req, res) => {
                 role_id: employee.role_id,
                 role_name: employee.role_name,
                 employee_status_id: employee.employee_status_id,
-            
-            },
-                permissions
 
-                
+            },
+            permissions
+
+
         });
     });
 };

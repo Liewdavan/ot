@@ -18,13 +18,12 @@ const addReport = (req, res) => {
             return SendError400(res, EMessage.BadRequest + " please add at least one description");
         }
 
-        // เตรียม values
         const values = listDescription.map(item => [
             lottory_type_id,
             item.description,
             record_id,
             item.bank_id,
-            new Date()   // หรือใช้ NOW() จาก SQL ก็ได้
+            new Date()   
         ]);
         connected.query(queries.addReportProblem, [values], (err, result) => {
             if (err) {
@@ -94,7 +93,6 @@ const updateReport = (req, res) => {
 
                     updated += result.affectedRows;
 
-                    // ส่ง response หลัง loop เสร็จ
                     if (index === listDescription.length - 1) {
                         return SendSuccess(res, "Update successful", { updated });
                     }
@@ -107,35 +105,9 @@ const updateReport = (req, res) => {
         return SendError500(res, "Server error");
     }
 };
-// const addReports = (req, res) => {
-//     try {
-//         const { lottory_type_id, record_id, listDescription } = req.body;
-
-//         if (!lottory_type_id) {
-//             return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
-//         }
-
-//         listDescription.forEach(item => {
-//             const { bank_id, description } = item;
-
-//             connected.query(
-//                 queries.addReportProblem,
-//                 [lottory_type_id, description, record_id, bank_id],
-//                 (err, result) => {
-//                     if (err) throw err;
-//                 }
-//             );
-//         });
-
-//         return SendCreate(res, SMessage.Insert + " successful");
-//     } catch (error) {
-//         return SendError400(res, EMessage.BadRequest + error.message);
-//     }
-// };
 
 module.exports = {
     addReport,
-    // addReports,
     getAllReport,
     getOneReport,
     updateReport
