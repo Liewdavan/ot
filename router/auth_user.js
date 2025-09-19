@@ -13,8 +13,8 @@ router.put('/update/user', verifyToken, VerifyPermission(["superAdmin", "admin"]
 router.put('/update/user/password', verifyToken, auth_user_controller.updateUserPassword);
 
 router.delete('/delete/users', verifyToken, VerifyPermission(["superAdmin","admin"]), auth_user_controller.deleteUsers);
-router.post('/search/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.searchUser);
-router.post('/getAll/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), auth_user_controller.getAllUser);
+router.post('/search/employee', verifyToken, auth_user_controller.searchUser);
+router.post('/getAll/employee', verifyToken,auth_user_controller.getAllUser);
 router.post('/getOne/employee', verifyToken, auth_user_controller.getOneUser);
 router.put("/upload/image", upload.single('image'), verifyToken, auth_user_controller.upload_image);
 

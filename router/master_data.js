@@ -9,7 +9,7 @@ const { verify } = require('jsonwebtoken');
 
 router.post('/add/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.addEmployee);
 router.put('/update/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.updateEmployeeAmin);
-router.post('/getAll/employee', verifyToken, VerifyPermission(["superAdmin", "admin"]), employee_controller.getAllEmployees);
+router.post('/getAll/employee', verifyToken, employee_controller.getAllEmployees);
 
 
 
