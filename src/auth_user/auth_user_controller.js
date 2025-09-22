@@ -226,60 +226,48 @@ const upload_image = (req, res) => {
 
 const deleteUsers = async (req, res) => {
     try {
-        // employee_id ແມ່ນ ID ຂອງ "ຜູ້ໃຊ້ທີ່ຈະຖືກລົບ"
-        // employee_password ແມ່ນ ລະຫັດຜ່ານຂອງ "Admin ທີ່ກຳລັງກົດລົບ"
         const { employee_id: userToDeleteId, employee_password: adminPassword } = req.body;
-
-        // ດຶງຂໍ້ມູນ ID ຂອງ Admin ທີ່ກຳລັງລ໋ອກອິນຢູ່ຈາກ Token
-        // ຈາກໂຄ້ດ login ຂອງເຈົ້າ Token ມີ key ຊື່ 'employee_id'
         const adminId = req.user.employee_id;
 
         if (!userToDeleteId || !adminPassword) {
             return SendError400(res, EMessage.BadRequest + ": employee_id ຫຼື password ຂາດ");
         }
-
-        // --- ໂລຈິກທີ່ແກ້ໄຂໃໝ່ ---
-        // 1. ດຶງຂໍ້ມູນຂອງ Admin ທີ່ກຳລັງລ໋ອກອິນ (adminId) ເພື່ອກວດສອບລະຫັດຜ່ານ
         connected.query(queries.checkEmpStatus, [adminId], async (err, adminResults) => {
             if (err) {
                 console.error("ເກີດຜິດພາດໃນການດຶງຂໍ້ມູນ Admin:", err);
                 return SendError500(res, EMessage.Server);
             }
             if (!adminResults.length) {
-                return SendError401(res, "ບໍ່ພົບຂໍ້ມູນ Admin ໃນຖານຂໍ້ມູນ");
+
+                return SendError401(res, "ບໍ່ພົບຂໍ້ມູນ Admin ໃນຖານຂໍ້ມູນ (Token ອາດມີບັນຫາ)");
             }
 
             const currentAdmin = adminResults[0];
-
-            // 2. ປຽບທຽບລະຫັດຜ່ານທີ່ Admin ກອກມາກັບທີ່ຢູ່ໃນ DB
             const isMatch = await bcrypt.compare(adminPassword, currentAdmin.employee_password);
 
             if (!isMatch) {
-                // ຖ້າບໍ່ຕົງກັນ, ນັ້ນຫມາຍເຖິງ Admin ກອກລະຫັດຜ່ານ "ຂອງຕົນເອງ" ຜິດ
-                return SendError401(res, "ລະຫັດຜ່ານ Admin ບໍ່ຖືກຕ້ອງ");
+                return SendError400(res, "ລະຫັດຜ່ານ Admin ບໍ່ຖືກຕ້ອງ");
             }
 
-            // --- ຖ້າລະຫັດຜ່ານຖືກຕ້ອງ, ດຳເນີນການລົບຜູ້ໃຊ້ ---
-            // 3. ກວດສອບສະຖານະຂອງຜູ້ໃຊ້ທີ່ຈະຖືກລົບ (userToDeleteId)
+
             connected.query(queries.checkEmpStatus, [userToDeleteId], (err, empResults) => {
-                if (err) throw err;
+                if (err) {
+                    console.error("ເກີດຜິດພາດໃນການດຶງຂໍ້ມູນຜູ້ໃຊ້ທີ່ຈະລົບ:", err);
+                    return SendError500(res, EMessage.Server);
+                }
                 if (!empResults.length) {
                     return SendError404(res, "ບໍ່ພົບຜູ້ໃຊ້ທີ່ຈະຖືກລົບ");
                 }
 
-                // ປ້ອງກັນບໍ່ໃຫ້ Admin ລົບບັນຊີຂອງຕົນເອງ
                 if (parseInt(userToDeleteId, 10) === adminId) {
                     return SendError400(res, "ບໍ່ສາມາດລົບບັນຊີຂອງຕົນເອງໄດ້");
                 }
 
-                // // ປ້ອງກັນການລົບຜູ້ໃຊ້ທີ່ສະຖານະເປັນ active
-                // if (empResults[0].employee_status_id === 1) {
-                //     return SendError400(res, "ບໍ່ສາມາດລົບຜູ້ໃຊ້ທີ່ຍັງເປັນ active ໄດ້");
-                // }
-
-                // 4. ຖ້າທຸກຢ່າງຜ່ານ, ກໍ່ລົບຜູ້ໃຊ້ໄດ້
                 connected.query(queries.deleteUser, [userToDeleteId], (err) => {
-                    if (err) throw err;
+                    if (err) {
+                        console.error("ເກີດຜິດພາດຕອນລົບຜູ້ໃຊ້:", err);
+                        return SendError500(res, EMessage.Server);
+                    }
                     return SendSuccess(res, SMessage.Delete + " ສຳເລັດ");
                 });
             });
@@ -290,6 +278,7 @@ const deleteUsers = async (req, res) => {
         return SendError500(res, EMessage.Server);
     }
 };
+
 
 
 
