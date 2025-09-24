@@ -218,7 +218,7 @@ const upload_image = (req, res) => {
         if (!result.affectedRows) return SendError400(res, "Cannot update image");
         return res.json({
             resultCode: "success",
-            imagePath: `http://localhost:7878/profile/${file.filename}`
+            imagePath: `http://128.199.85.114:7878/profile/${file.filename}`
         });
     });
 };

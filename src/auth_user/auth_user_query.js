@@ -110,8 +110,6 @@ LEFT JOIN
     tbl_district d ON v.district_id = d.district_id
 LEFT JOIN
     tbl_province p ON d.province_id = p.province_id
-GROUP BY 
-    e.employee_id 
 ORDER BY
     e.employee_id DESC;`
 const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees

@@ -1,14 +1,14 @@
-export const Role = {
+ const Role = {
   user: "user",
   admin: "admin",
   owner: "owner",
 };
-export const StatusOrder = {
+ const StatusOrder = {
   padding: "padding",
   success: "success",
   cancel: "cancel",
 }
-export const EMessage = {
+ const EMessage = {
   // EMessage = Error Message
   Server: "Error Server Internal",
   BadRequest: "Bad Request",
@@ -24,7 +24,7 @@ export const EMessage = {
   UpdateError: "Error Update",
   DeleteError: "Error Delete",
 };
-export const SMessage = {
+ const SMessage = {
   // SMessage = Success Message
   Search: "Search Success",
   SelectOne: "Select One Success",
@@ -35,4 +35,10 @@ export const SMessage = {
   Insert: "Insert Success",
   Update: "Update Success",
   Delete: "Delete Success",
+};
+module.exports = {
+Role,
+StatusOrder, 
+EMessage,
+SMessage 
 };
