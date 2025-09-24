@@ -3,7 +3,7 @@ const { SECRETKEY } = require("../../config/config.js");
 const secretkey = SECRETKEY;
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const queries = require("./manageOt_query.js").default
+const queries = require("./manageOt_query.js")
 const connected = require("../../connection/connection.js");
 const { EMessage, SMessage, Role, StatusOrder } = require("../../service/message.js")
 const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendError404, SendError500 } = require("../../service/response.js")
@@ -237,6 +237,52 @@ const viewOTByEmpId = (req, res) => {
     });
 };
 
+const clear_assignment_employee = (req, res) => {
+  const { employee_id } = req.body;
+
+  if (!employee_id) {
+    return SendError500(res, EMessage.BadRequest + "❌ employee_id is required");
+  }
+
+  const token = req.headers.authorization?.split(" ")[1];
+  if (!token) return SendError401(res, "No token provided");
+
+  jwt.verify(token, secretkey, (token_err, decoded) => {
+    if (token_err) {
+      return SendError401(res, EMessage.Unauthorized + " token error ");
+    }
+
+    try {
+      const updated_by = decoded.employee_id;
+
+      connected.query(
+        queries.clearAssignmentEmployee, // DELETE หรือ UPDATE ให้ employee_id = NULL
+        [employee_id],
+        (err, result) => {
+          if (err) {
+            console.error("Error clearAssignmentEmployee:", err);
+            return SendError500(res, EMessage.Server + " server error");
+          }
+
+          if (result.affectedRows === 0) {
+            return SendError500(res, EMessage.NotFound + " assignment not found");
+          }
+
+          return SendCreate(res, {
+            message: "✅ Employee cleared from assignment",
+            employee_id,
+            updated_by,
+          });
+        }
+      );
+    } catch (error) {
+      console.error("Error clear_assignment_employee:", error);
+      return SendError500(res, EMessage.Server);
+    }
+  });
+};
+
+
 
 
 
@@ -246,5 +292,6 @@ module.exports = {
     sumEmployeeOt,
     dropdownEmployees,
     reportOtHours,
-    viewOTByEmpId
+    viewOTByEmpId,
+    clear_assignment_employee
 }

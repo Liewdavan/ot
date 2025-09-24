@@ -21,7 +21,7 @@ router.post('/dropdown/role/all', verifyToken, employee_controller.dropDownAllRo
 
 
 // add report
-const report_controller  = require("../src/report_problem/report_controller.js")
+const report_controller = require("../src/report_problem/report_controller.js")
 router.post('/add/report', verifyToken, report_controller.addReport);
 router.post('/getAll/report', verifyToken, report_controller.getAllReport);
 router.post('/getOne/report', verifyToken, report_controller.getOneReport)

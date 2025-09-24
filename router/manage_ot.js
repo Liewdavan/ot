@@ -9,6 +9,8 @@ router.post('/add/ot', verifyToken, manageOt_controller.add_ot);
 router.post('/get/EmployeeOTByYear', verifyToken, manageOt_controller.getEmployeeOTByYear);
 router.post('/get/sumEmployeeOt', verifyToken, manageOt_controller.sumEmployeeOt);
 router.get('/dropdown/employees', verifyToken, manageOt_controller.dropdownEmployees);
+router.put('/assignment/employee', verifyToken, manageOt_controller.clear_assignment_employee);
+
 
 
 

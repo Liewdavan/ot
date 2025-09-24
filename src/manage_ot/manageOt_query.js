@@ -71,9 +71,16 @@ JOIN tbl_employees e ON d.employee_id = e.employee_id
 JOIN tbl_role r ON e.role_id = r.role_id
 WHERE o.ot_date BETWEEN ? AND ?
 GROUP BY e.employee_id, e.first_name, e.last_name, r.role_id, r.role_name
-ORDER BY e.employee_id ASC`
+ORDER BY e.employee_id ASC`;
 
-export default {
+const clearAssignmentEmployee = `
+UPDATE tbl_ot_records_detail
+SET employee_id = NULL, add_by = ?, updated_at = NOW()
+WHERE id = ?;
+
+  `
+
+module.exports = {
   add_otRecord,
   add_otRecordDetail,
   getUserById,
@@ -83,5 +90,6 @@ export default {
   reportOtHours,
   viewOTByEmpId,
   summarySql,
-  detailSql
+  detailSql,
+  clearAssignmentEmployee
 };
