@@ -59,6 +59,18 @@ const checkPhoneNumber = `
     WHERE phone_number = ? AND employee_id != ?;
 `;
 const updateUser = `CALL UpdateEmployee(?, ?, ?, ?, ?, ?, ?, ?);`;
+const updateUserDirect = `
+  UPDATE tbl_employees
+  SET first_name = ?,
+      last_name = ?,
+      gender_id = ?,
+      phone_number = ?,
+      role_id = ?,
+      employee_status_id = ?,
+      village_id = ?,
+      updated_at = NOW()
+  WHERE employee_id = ?
+`;
 const register = `INSERT INTO tbl_employees (first_name,last_name, role_id, employee_password, created_at, updated_at)VALUES (?,?, ?, ?, NOW(), NOW())`;
 const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
@@ -77,12 +89,12 @@ WHERE e.first_name LIKE ?
    OR e.created_at LIKE ?;
 `
 const getAllUser = `SELECT
-    e.employee_id,
+    MIN(e.employee_id) AS employee_id,
     e.first_name,
     e.last_name,
     CONCAT(e.first_name, ' ', e.last_name) AS full_name,
     e.phone_number,
-    e.created_at,
+    MAX(e.created_at) AS created_at, -- แก้ไขตรงนี้ ลบบรรทัดซ้ำออก
     g.gender AS gender,
     e.gender_id,
     r.role_name,
@@ -90,12 +102,11 @@ const getAllUser = `SELECT
     es.employee_status_name AS status,
     e.employee_status_id,
     v.village_id,
-    v.village_name, -- ADD THIS
+    v.village_name,
     d.district_id,
-    d.district_name, -- ADD THIS
+    d.district_name,
     p.province_id,
-    p.province_name  -- ADD THIS
-
+    p.province_name
 FROM
     tbl_employees e
 LEFT JOIN
@@ -106,12 +117,22 @@ LEFT JOIN
     tbl_employee_status es ON e.employee_status_id = es.employee_status_id
 LEFT JOIN
     tbl_village v ON e.village_id = v.village_id
-LEFT JOIN 
+LEFT JOIN
     tbl_district d ON v.district_id = d.district_id
 LEFT JOIN
     tbl_province p ON d.province_id = p.province_id
+GROUP BY
+    e.first_name,
+    e.last_name,
+    e.phone_number,
+    g.gender,
+    r.role_name,
+    es.employee_status_name,
+    v.village_name,
+    d.district_name,
+    p.province_name
 ORDER BY
-    e.employee_id DESC;`
+    employee_id DESC;`
 const getOneUser = `SELECT gender, CONCAT( first_name," ",last_name) AS full_name, phone_number,role_name,created_at FROM tbl_employees
 LEFT JOIN tbl_gender ON tbl_employees.gender_id = tbl_gender.gender_id
 LEFT JOIN tbl_role ON tbl_employees.role_id = tbl_role.role_id WHERE employee_id = ?`
@@ -133,7 +154,8 @@ module.exports = {
     upload_image,
     getSuperAdminPassword,
     checkPhoneNumberAdd,
-    updateUserPassword
+    updateUserPassword,
+    updateUserDirect
 
 
 }

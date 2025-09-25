@@ -134,28 +134,40 @@ const updateUser = async (req, res) => {
         }
         connected.query(queries.checkPhoneNumber, [phone_number, employee_id], (err, results) => {
             if (err) {
-                console.error(err);
-                return SendError500(res, EMessage.Server, err);
+                console.error('checkPhoneNumber error:', err);
+                return SendError500(res, EMessage.Server);
             }
             if (results.length > 0) {
                 return SendAlready(res, "Phone number already exists for another employee");
             }
             //
+            // Try SP first; if it fails (e.g., SP missing), fallback to direct UPDATE
             connected.query(
                 queries.updateUser,
                 [employee_id, first_name, last_name, gender_id, phone_number, role_id, employee_status_id, village_id],
-                (err, results) => {
-                    if (err) {
-                        console.error(err);
-                        return SendError500(res, EMessage.Server, err);
+                (spErr) => {
+                    if (spErr) {
+                        console.warn('UpdateEmployee SP not available, fallback to direct UPDATE:', spErr?.code || spErr);
+                        connected.query(
+                            queries.updateUserDirect,
+                            [first_name, last_name, gender_id, phone_number, role_id, employee_status_id, village_id, employee_id],
+                            (upErr) => {
+                                if (upErr) {
+                                    console.error('Direct UPDATE error:', upErr);
+                                    return SendError500(res, EMessage.Server);
+                                }
+                                return SendSuccess(res, SMessage.Update + " employee successfully");
+                            }
+                        );
+                        return;
                     }
                     return SendSuccess(res, SMessage.Update + " employee successfully");
                 }
             );
         });
     } catch (error) {
-        console.error(error);
-        return SendError500(res, EMessage.Server, error);
+        console.error('updateUser try/catch error:', error);
+        return SendError500(res, EMessage.Server);
     }
 };
 
@@ -281,7 +293,7 @@ const deleteUsers = async (req, res) => {
 
 
 
-
+    
 
 
 

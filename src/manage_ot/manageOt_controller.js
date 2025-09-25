@@ -44,53 +44,108 @@ const add_ot = (req, res) => {
 
             const total_hours = parseFloat(end.diff(start, "hours", true).toFixed(2));
 
+            // Check if an OT record already exists for this employee and date
             connected.query(
-                queries.add_otRecord,
-                [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, ot_type_id],
-                (err, result) => {
-                    if (err) {
-                        console.error("Error add_otRecord:", err);
+                queries.findRecordIdByEmployeeAndDate,
+                [ot_date, employee_id],
+                (findErr, findRows) => {
+                    if (findErr) {
+                        console.error("Error findRecordIdByEmployeeAndDate:", findErr);
                         return SendError500(res, EMessage.Server + " server error");
                     }
 
-                    const record_id = result.insertId;
+                    const existing = Array.isArray(findRows) && findRows.length ? findRows[0].record_id : null;
 
-                    connected.query(
-                        queries.add_otRecordDetail,
-                        [record_id, employee_id, add_by],
-                        (err2) => {
-                            if (err2) {
-                                console.error("Error add_otRecordDetail:", err2);
-                                return SendError500(res, EMessage.Server + " server error");
-                            }
-
-                            connected.query(
-                                queries.getUserById,
-                                [employee_id],
-                                (err3, empResult) => {
-                                    if (err3) {
-                                        console.error("Error get employee:", err3);
-                                        return SendError500(res, EMessage.Server + " server error");
-                                    }
-                                    const employee_name =
-                                        empResult.length > 0
-                                            ? `${empResult[0].first_name} ${empResult[0].last_name || ""}`.trim()
-                                            : "Unknown";
-
-                                    return SendCreate(res, {
-                                        message: SMessage.Insert,
-                                        record_id,
-                                        start_time: start.format("HH:mm:ss"),
-                                        end_time: end.format("HH:mm:ss"),
-                                        ot_date,
-                                        total_hours,
-                                        employee_id,
-                                        employee_name
-                                    });
+                    if (existing) {
+                        // Update existing record times
+                        connected.query(
+                            queries.update_otRecordTimes,
+                            [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, existing],
+                            (upErr) => {
+                                if (upErr) {
+                                    console.error("Error update_otRecordTimes:", upErr);
+                                    return SendError500(res, EMessage.Server + " server error");
                                 }
-                            );
-                        }
-                    );
+
+                                connected.query(
+                                    queries.getUserById,
+                                    [employee_id],
+                                    (err3, empResult) => {
+                                        if (err3) {
+                                            console.error("Error get employee:", err3);
+                                            return SendError500(res, EMessage.Server + " server error");
+                                        }
+                                        const employee_name =
+                                            empResult.length > 0
+                                                ? `${empResult[0].first_name} ${empResult[0].last_name || ""}`.trim()
+                                                : "Unknown";
+
+                                        return SendSuccess(res, {
+                                            message: SMessage.Update,
+                                            record_id: existing,
+                                            start_time: start.format("HH:mm:ss"),
+                                            end_time: end.format("HH:mm:ss"),
+                                            ot_date,
+                                            total_hours,
+                                            employee_id,
+                                            employee_name
+                                        });
+                                    }
+                                );
+                            }
+                        );
+                    } else {
+                        // Insert new record and detail
+                        connected.query(
+                            queries.add_otRecord,
+                            [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, ot_type_id],
+                            (err, result) => {
+                                if (err) {
+                                    console.error("Error add_otRecord:", err);
+                                    return SendError500(res, EMessage.Server + " server error");
+                                }
+
+                                const record_id = result.insertId;
+
+                                connected.query(
+                                    queries.add_otRecordDetail,
+                                    [record_id, employee_id, add_by],
+                                    (err2) => {
+                                        if (err2) {
+                                            console.error("Error add_otRecordDetail:", err2);
+                                            return SendError500(res, EMessage.Server + " server error");
+                                        }
+
+                                        connected.query(
+                                            queries.getUserById,
+                                            [employee_id],
+                                            (err3, empResult) => {
+                                                if (err3) {
+                                                    console.error("Error get employee:", err3);
+                                                    return SendError500(res, EMessage.Server + " server error");
+                                                }
+                                                const employee_name =
+                                                    empResult.length > 0
+                                                        ? `${empResult[0].first_name} ${empResult[0].last_name || ""}`.trim()
+                                                        : "Unknown";
+
+                                                return SendCreate(res, {
+                                                    message: SMessage.Insert,
+                                                    record_id,
+                                                    start_time: start.format("HH:mm:ss"),
+                                                    end_time: end.format("HH:mm:ss"),
+                                                    ot_date,
+                                                    total_hours,
+                                                    employee_id,
+                                                    employee_name
+                                                });
+                                            }
+                                        );
+                                    }
+                                );
+                            }
+                        );
+                    }
                 }
             );
         } catch (error) {
@@ -237,6 +292,51 @@ const viewOTByEmpId = (req, res) => {
     });
 };
 
+
+// Remove an employee's OT assignment on a specific date
+const remove_ot_assignment = (req, res) => {
+    const { employee_id, ot_date } = req.body;
+
+    if (!employee_id || !ot_date) {
+        return SendError400(res, "employee_id and ot_date are required");
+    }
+
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) return SendError401(res, "No token provided");
+
+    jwt.verify(token, secretkey, (token_err) => {
+        if (token_err) {
+            return SendError401(res, EMessage.Unauthorized + " token error");
+        }
+
+        connected.query(
+            queries.deleteOtDetailByEmpAndDate,
+            [ot_date, employee_id],
+            (err) => {
+                if (err) {
+                    console.error("Error deleteOtDetailByEmpAndDate:", err);
+                    return SendError500(res, EMessage.Server + " server error");
+                }
+
+                // Cleanup orphan records for that date
+                connected.query(
+                    queries.deleteOrphanRecordsByDate,
+                    [ot_date],
+                    (err2) => {
+                        if (err2) {
+                            console.error("Error deleteOrphanRecordsByDate:", err2);
+                            return SendError500(res, EMessage.Server + " server error");
+                        }
+
+                        return SendSuccess(res, { message: SMessage.Delete });
+                    }
+                );
+            }
+        );
+    });
+};
+
+
 const clear_assignment_employee = (req, res) => {
   const { employee_id } = req.body;
 
@@ -293,5 +393,9 @@ module.exports = {
     dropdownEmployees,
     reportOtHours,
     viewOTByEmpId,
+
+    remove_ot_assignment,
+
     clear_assignment_employee
+
 }
