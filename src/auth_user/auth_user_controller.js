@@ -189,14 +189,22 @@ const searchUser = (req, res) => {
 
     connected.query(
         queries.searchUser,
-        [search_value, search_value, search_value, search_value, search_value],
+        [search_value, search_value, search_value, search_value, search_value, search_value], // 6 params
         (err, results) => {
-            if (err) throw err;
-            if (!results.length) return res.json({ resultCode: "search error" });
+            if (err) {
+                console.error("searchUser error:", err);
+                return res.status(500).json({ error: "Database error" });
+            }
+            if (!results.length) {
+                return res.json({ resultCode: "search error" });
+            }
             return res.json(results);
         }
     );
 };
+
+
+
 
 // ------------------ Get All Users ------------------
 const getAllUser = (req, res) => {
@@ -230,7 +238,7 @@ const upload_image = (req, res) => {
         if (!result.affectedRows) return SendError400(res, "Cannot update image");
         return res.json({
             resultCode: "success",
-            imagePath: `http://128.199.85.114:7878/profile/${file.filename}`
+            imagePath: `http://localhost:7878/profile/${file.filename}`
         });
     });
 };
@@ -293,7 +301,7 @@ const deleteUsers = async (req, res) => {
 
 
 
-    
+
 
 
 

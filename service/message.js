@@ -23,6 +23,7 @@
   InsertError: "Error Insert",
   UpdateError: "Error Update",
   DeleteError: "Error Delete",
+  Used: "Used in other table"
 };
  const SMessage = {
   // SMessage = Success Message

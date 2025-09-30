@@ -13,6 +13,7 @@ const router_master_data = require('./router/master_data.js')
 
 
 const app = express();
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use('/profile', express.static(path.join(__dirname, 'uploads')));
 app.use(cors());

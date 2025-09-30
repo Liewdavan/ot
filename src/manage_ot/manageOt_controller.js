@@ -189,38 +189,38 @@ const sumEmployeeOt = (req, res) => {
             return SendError401(res, EMessage.Unauthorized + " token error");
         }
 
-connected.query(queries.summarySql, [year, month], (err, summaryRows) => {
-  if (err) { /* handle DB error */ }
+        connected.query(queries.summarySql, [year, month], (err, summaryRows) => {
+            if (err) { /* handle DB error */ }
 
-  connected.query(queries.detailSql, [year, month], (err2, detailRows) => {
-    if (err2) { /* handle DB error */ }
+            connected.query(queries.detailSql, [year, month], (err2, detailRows) => {
+                if (err2) { /* handle DB error */ }
 
-    // group details by employee_id
-    const detailsByEmp = detailRows.reduce((acc, row) => {
-      const id = row.employee_id;
-      if (!acc[id]) acc[id] = [];
-      acc[id].push({
-        ot_date: row.ot_date,
-        ot_time: row.ot_time,
-        total_hours_each_day: row.total_hours_each_day
-      });
-      return acc;
-    }, {});
+                // group details by employee_id
+                const detailsByEmp = detailRows.reduce((acc, row) => {
+                    const id = row.employee_id;
+                    if (!acc[id]) acc[id] = [];
+                    acc[id].push({
+                        ot_date: row.ot_date,
+                        ot_time: row.ot_time,
+                        total_hours_each_day: row.total_hours_each_day
+                    });
+                    return acc;
+                }, {});
 
-    const result = summaryRows.map(s => ({
-      employee_id: s.employee_id,
-      full_name: s.full_name,
-      role_id: s.role_id,
-      role_name: s.role_name,
-      total_days_in_month: s.total_days_in_month,
-      total_hours_in_month: s.total_hours_in_month,
-      ot_details: detailsByEmp[s.employee_id] || []
-    }));
+                const result = summaryRows.map(s => ({
+                    employee_id: s.employee_id,
+                    full_name: s.full_name,
+                    role_id: s.role_id,
+                    role_name: s.role_name,
+                    total_days_in_month: s.total_days_in_month,
+                    total_hours_in_month: s.total_hours_in_month,
+                    ot_details: detailsByEmp[s.employee_id] || []
+                }));
 
-    // send response
-    return SendSuccess(res, { monthly_summary: result });
-  });
-});
+                // send response
+                return SendSuccess(res, { monthly_summary: result });
+            });
+        });
     });
 };
 
@@ -338,48 +338,48 @@ const remove_ot_assignment = (req, res) => {
 
 
 const clear_assignment_employee = (req, res) => {
-  const { employee_id } = req.body;
+    const { employee_id } = req.body;
 
-  if (!employee_id) {
-    return SendError500(res, EMessage.BadRequest + "❌ employee_id is required");
-  }
-
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) return SendError401(res, "No token provided");
-
-  jwt.verify(token, secretkey, (token_err, decoded) => {
-    if (token_err) {
-      return SendError401(res, EMessage.Unauthorized + " token error ");
+    if (!employee_id) {
+        return SendError500(res, EMessage.BadRequest + "❌ employee_id is required");
     }
 
-    try {
-      const updated_by = decoded.employee_id;
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) return SendError401(res, "No token provided");
 
-      connected.query(
-        queries.clearAssignmentEmployee, // DELETE หรือ UPDATE ให้ employee_id = NULL
-        [employee_id],
-        (err, result) => {
-          if (err) {
-            console.error("Error clearAssignmentEmployee:", err);
-            return SendError500(res, EMessage.Server + " server error");
-          }
-
-          if (result.affectedRows === 0) {
-            return SendError500(res, EMessage.NotFound + " assignment not found");
-          }
-
-          return SendCreate(res, {
-            message: "✅ Employee cleared from assignment",
-            employee_id,
-            updated_by,
-          });
+    jwt.verify(token, secretkey, (token_err, decoded) => {
+        if (token_err) {
+            return SendError401(res, EMessage.Unauthorized + " token error ");
         }
-      );
-    } catch (error) {
-      console.error("Error clear_assignment_employee:", error);
-      return SendError500(res, EMessage.Server);
-    }
-  });
+
+        try {
+            const updated_by = decoded.employee_id;
+
+            connected.query(
+                queries.clearAssignmentEmployee, // DELETE หรือ UPDATE ให้ employee_id = NULL
+                [employee_id],
+                (err, result) => {
+                    if (err) {
+                        console.error("Error clearAssignmentEmployee:", err);
+                        return SendError500(res, EMessage.Server + " server error");
+                    }
+
+                    if (result.affectedRows === 0) {
+                        return SendError500(res, EMessage.NotFound + " assignment not found");
+                    }
+
+                    return SendCreate(res, {
+                        message: "✅ Employee cleared from assignment",
+                        employee_id,
+                        updated_by,
+                    });
+                }
+            );
+        } catch (error) {
+            console.error("Error clear_assignment_employee:", error);
+            return SendError500(res, EMessage.Server);
+        }
+    });
 };
 
 

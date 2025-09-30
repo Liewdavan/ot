@@ -48,7 +48,7 @@ const addUser = `INSERT INTO tbl_employees (
     add_by, 
     created_at
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`;
- const checkPhoneNumberAdd = `
+const checkPhoneNumberAdd = `
   SELECT employee_id 
   FROM tbl_employees 
   WHERE phone_number = ?;
@@ -74,20 +74,24 @@ const updateUserDirect = `
 const register = `INSERT INTO tbl_employees (first_name,last_name, role_id, employee_password, created_at, updated_at)VALUES (?,?, ?, ?, NOW(), NOW())`;
 const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
-const searchUser = ` SELECT 
-    e.first_name, 
-    e.last_name, 
-    e.phone_number,
-    r.role_name, 
-    e.created_at
-FROM tbl_employees e
-LEFT JOIN tbl_role r ON e.role_id = r.role_id
+const searchUser = `
+  SELECT 
+      e.first_name, 
+      e.last_name,
+      CONCAT(e.first_name, ' ', e.last_name) AS full_name,
+      e.phone_number,
+      r.role_name, 
+      e.created_at
+  FROM tbl_employees e
+  LEFT JOIN tbl_role r ON e.role_id = r.role_id
 WHERE e.first_name LIKE ? 
-   OR e.last_name LIKE ? 
-   OR e.phone_number LIKE ? 
-   OR r.role_name LIKE ? 
+   OR e.last_name LIKE ?
+   OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?
+   OR e.phone_number LIKE ?
+   OR r.role_name LIKE ?
    OR e.created_at LIKE ?;
-`
+
+`;
 const getAllUser = `SELECT
     MIN(e.employee_id) AS employee_id,
     e.first_name,
@@ -126,10 +130,16 @@ GROUP BY
     e.last_name,
     e.phone_number,
     g.gender,
+    e.gender_id,
     r.role_name,
+    e.role_id,
     es.employee_status_name,
+    e.employee_status_id,
+    v.village_id,
     v.village_name,
+    d.district_id,
     d.district_name,
+    p.province_id,
     p.province_name
 ORDER BY
     employee_id DESC;`

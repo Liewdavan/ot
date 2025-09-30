@@ -26,6 +26,8 @@ router.post('/add/report', verifyToken, report_controller.addReport);
 router.post('/getAll/report', verifyToken, report_controller.getAllReport);
 router.post('/getOne/report', verifyToken, report_controller.getOneReport)
 router.put('/update/report', verifyToken, report_controller.updateReport)
+//lottory
+router.post('/lottory/getAll', verifyToken,report_controller.getAllLottory)
 
 const Permission = require("../src/permission/permission")
 router.post('/getAll/permission', verifyToken, Permission.getAllPermission);
@@ -35,4 +37,16 @@ router.post('/getAll/permission', verifyToken, Permission.getAllPermission);
 const manageOt_controller = require('../src/manage_ot/manageOt_controller.js');
 router.post('/report/otHours', verifyToken, manageOt_controller.reportOtHours);
 //export route to  server file
+
+// bank service
+const addBankServiceController = require('../src/bank_service/bank_service_controller')
+router.post('/add/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.addBankService )
+router.post('/getAll/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.getAllBankService )
+router.put('/update/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.updateBankService )
+router.delete('/delete/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.deleteBankService )
+
+
+
+
+
 module.exports = router;

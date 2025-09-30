@@ -8,7 +8,7 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 
 const addReport = (req, res) => {
     try {
-        const { lottory_type_id, record_id, listDescription } = req.body;
+        const { lottory_type_id, listDescription } = req.body;
 
         if (!lottory_type_id) {
             return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
@@ -21,9 +21,9 @@ const addReport = (req, res) => {
         const values = listDescription.map(item => [
             lottory_type_id,
             item.description,
-            record_id,
+
             item.bank_id,
-            new Date()   
+            new Date()
         ]);
         connected.query(queries.addReportProblem, [values], (err, result) => {
             if (err) {
@@ -46,7 +46,8 @@ const getAllReport = (req, res) => {
     })
 }
 const getOneReport = (req, res) => {
-    const { description_id } = req.body;
+    const { description_id } = req.query;
+    console.log("Body:", req.body);
 
     if (!description_id) {
         return SendError400(res, EMessage.BadRequest + " please provide description_id");
@@ -64,16 +65,13 @@ const getOneReport = (req, res) => {
 };
 const updateReport = (req, res) => {
     try {
-        const { description_id, lottory_type_id, record_id, listDescription } = req.body;
+        const { description_id, lottory_type_id, listDescription } = req.body;
 
         if (!description_id) {
             return SendError400(res, EMessage.BadRequest + " please provide description_id");
         }
         if (!lottory_type_id) {
             return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
-        }
-        if (!record_id) {
-            return SendError400(res, EMessage.BadRequest + " please add the record_id");
         }
         if (!Array.isArray(listDescription) || listDescription.length === 0) {
             return SendError400(res, EMessage.BadRequest + " please add at least one description");
@@ -84,7 +82,7 @@ const updateReport = (req, res) => {
         listDescription.forEach((item, index) => {
             connected.query(
                 queries.updateReportProblem,
-                [lottory_type_id, item.description, record_id, item.bank_id, description_id],
+                [lottory_type_id, item.description, item.bank_id, description_id],
                 (err, result) => {
                     if (err) {
                         console.error("DB Error:", err);
@@ -105,10 +103,20 @@ const updateReport = (req, res) => {
         return SendError500(res, "Server error");
     }
 };
+const getAllLottory = (req, res) => {
+    connected.query(queries.getAllLottory, (err, result) => {
+        if (err) throw err;
+        if (!result) {
+            return SendError404(res, EMessage.NotFound + "the lottory type")
+        }
+        return SendSuccess(res, SMessage.SelectAll, result)
+    })
+}
 
 module.exports = {
     addReport,
     getAllReport,
     getOneReport,
-    updateReport
+    updateReport,
+    getAllLottory
 }
