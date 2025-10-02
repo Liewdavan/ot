@@ -21,7 +21,7 @@ const findRecordIdByEmployeeAndDate = `
 // Update times and total_hours for an existing record
 const update_otRecordTimes = `
   UPDATE tbl_ot_records
-  SET start_time = ?, end_time = ?, total_hours = ?
+  SET start_time = ?, end_time = ?, total_hours = ?, update_at = CURRENT_TIMESTAMP
   WHERE record_id = ?
 `;
 const getEmployeeOTByYear = `CALL GetEmployeeOTByYear(?, ?)`
@@ -112,10 +112,92 @@ const deleteOrphanRecordsByDate = `
 
 const clearAssignmentEmployee = `
 UPDATE tbl_ot_records_detail
-SET employee_id = NULL, add_by = ?, updated_at = NOW()
-WHERE id = ?;
+SET employee_id = ?, add_by = ?, updated_at = NOW()
+WHERE id = ?`
 
-  `
+// const testAPI = `SET @param_month = '?';
+
+// WITH RECURSIVE date_range AS(
+//   SELECT DATE(CONCAT(@param_month, '-01')) AS dt
+//     UNION ALL
+//     SELECT DATE_ADD(dt, INTERVAL 1 DAY)
+//     FROM date_range
+//     WHERE dt < LAST_DAY(DATE(CONCAT(@param_month, '-01')))
+// )
+// SELECT
+// d.dt AS ot_date,
+//   s.record_id,
+//   s.start_time,
+//   s.end_time,
+//   s.total_hours,
+//   s.ot_type_id,
+//   s.created_at,
+//   s.updated_at,
+//   CONCAT(
+//     '[',
+//     GROUP_CONCAT(
+//       CONCAT(
+//         '{',
+//         '"ot_detail_id":"', a.ot_detail_id, '",',
+//         '"employee_id":"', a.employee_id, '",',
+//         '"name":"', e.first_name, '",',
+//         '"last_name":"', e.last_name, '"',
+//         '}'
+//       )
+//     ),
+//     ']'
+//   ) AS result
+// FROM date_range d
+// LEFT JOIN tbl_ot_records s ON DATE(s.ot_date) = d.dt
+// LEFT JOIN tbl_ot_records_detail a ON a.record_id = s.record_id
+// LEFT JOIN tbl_employees e ON a.employee_id = e.employee_id
+// GROUP BY d.dt, s.record_id
+// ORDER BY d.dt, s.record_id;`
+const showOtEmployee = `WITH RECURSIVE date_range AS (
+        SELECT DATE(CONCAT(?, '-01')) AS dt
+        UNION ALL
+        SELECT DATE_ADD(dt, INTERVAL 1 DAY)
+        FROM date_range
+        WHERE dt < LAST_DAY(DATE(CONCAT(?, '-01')))
+      )
+      SELECT
+        d.dt AS ot_date,
+        s.record_id,
+        s.start_time,
+        s.end_time,
+        s.total_hours,
+        s.ot_type_id,
+        s.created_at,
+        s.updated_at,
+        CONCAT(
+          '[',
+          GROUP_CONCAT(
+            CONCAT(
+              '{',
+              '"ot_detail_id":"', a.ot_detail_id, '",',
+              '"employee_id":"', a.employee_id, '",',
+              '"name":"', e.first_name, '",',
+              '"last_name":"', e.last_name, '"',
+              '}'
+            )
+          ),
+          ']'
+        ) AS result
+      FROM date_range d
+      LEFT JOIN tbl_ot_records s ON DATE(s.ot_date) = d.dt
+      LEFT JOIN tbl_ot_records_detail a ON a.record_id = s.record_id
+      LEFT JOIN tbl_employees e ON a.employee_id = e.employee_id
+      GROUP BY d.dt, s.record_id
+      ORDER BY d.dt, s.record_id`;
+
+const countEmployeesInDate = `SELECT COUNT(*) AS count
+FROM tbl_ot_records_detail d
+JOIN tbl_ot_records r ON d.record_id = r.record_id
+WHERE r.ot_date = ?`
+
+
+
+
 
 module.exports = {
   add_otRecord,
@@ -132,5 +214,7 @@ module.exports = {
   deleteOrphanRecordsByDate,
   findRecordIdByEmployeeAndDate,
   update_otRecordTimes,
-  clearAssignmentEmployee
+  clearAssignmentEmployee,
+  showOtEmployee,
+  countEmployeesInDate
 }
