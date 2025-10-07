@@ -1,29 +1,20 @@
 const add_otRecord = `
-  INSERT INTO tbl_ot_records
-    (start_time, end_time, total_hours, ot_date, ot_type_id, created_at)
-  VALUES
-    (?,?,?,?,?, CURRENT_TIMESTAMP)
-`;
+  INSERT INTO tbl_ot_records (start_time, end_time, total_hours, ot_date, ot_type_id, created_at)
+  VALUES (?, ?, ?, ?, ?, NOW())`;
+const checkOtDate = `SELECT record_id FROM tbl_ot_records WHERE ot_date = ? LIMIT 1`
 const add_otRecordDetail = `
-  INSERT INTO tbl_ot_records_detail
-    (record_id, employee_id, add_by, created_at)
-  VALUES
-    (?,?,?,CURRENT_TIMESTAMP)
-`;
-// Find existing record for a specific employee and date
-const findRecordIdByEmployeeAndDate = `
-  SELECT r.record_id
-  FROM tbl_ot_records r
-  JOIN tbl_ot_records_detail d ON d.record_id = r.record_id
-  WHERE r.ot_date = ? AND d.employee_id = ?
-  LIMIT 1
+  INSERT INTO tbl_ot_records_detail (record_id, employee_id, add_by, created_at)
+  VALUES (?, ?, ?, NOW())`;
+const findRecordIdByDate = `
+  SELECT record_id FROM tbl_ot_records WHERE ot_date = ?
 `;
 // Update times and total_hours for an existing record
 const update_otRecordTimes = `
   UPDATE tbl_ot_records
-  SET start_time = ?, end_time = ?, total_hours = ?, update_at = CURRENT_TIMESTAMP
+  SET start_time = ?, end_time = ?, total_hours = ?, updated_at = CURRENT_TIMESTAMP
   WHERE record_id = ?
 `;
+
 const getEmployeeOTByYear = `CALL GetEmployeeOTByYear(?, ?)`
 const EmployeeOTByMonth = `CALL EmployeeOTMonthlySummary(?, ?)`
 const viewOTByEmpId = `CALL get_ot_report_by_employeeId(?)`
@@ -97,10 +88,10 @@ ORDER BY e.employee_id ASC`;
 
 
 // Remove one employee's OT assignment on a specific date
-const deleteOtDetailByEmpAndDate = `
+const remove_otRecordDetail = `
   DELETE d FROM tbl_ot_records_detail d
-  JOIN tbl_ot_records r ON d.record_id = r.record_id
-  WHERE r.ot_date = ? AND d.employee_id = ?
+  INNER JOIN tbl_ot_records r ON r.record_id = d.record_id
+  WHERE d.employee_id = ? AND r.ot_date = ?
 `;
 
 // Cleanup: remove records that have no details left on that date
@@ -182,7 +173,7 @@ const showOtEmployee = `WITH RECURSIVE date_range AS (
             )
           ),
           ']'
-        ) AS result
+        ) AS list_employee
       FROM date_range d
       LEFT JOIN tbl_ot_records s ON DATE(s.ot_date) = d.dt
       LEFT JOIN tbl_ot_records_detail a ON a.record_id = s.record_id
@@ -190,16 +181,21 @@ const showOtEmployee = `WITH RECURSIVE date_range AS (
       GROUP BY d.dt, s.record_id
       ORDER BY d.dt, s.record_id`;
 
-const countEmployeesInDate = `SELECT COUNT(*) AS count
-FROM tbl_ot_records_detail d
-JOIN tbl_ot_records r ON d.record_id = r.record_id
-WHERE r.ot_date = ?`
+const countEmployeesInDate = `
+  SELECT COUNT(*) AS count
+  FROM tbl_ot_records_detail d
+  INNER JOIN tbl_ot_records r ON r.record_id = d.record_id
+  WHERE r.ot_date = ?
+`;
+const countEmployees = "SELECT COUNT(*) AS count FROM tbl_ot_records_detail WHERE record_id = ?"
 
 
 
 
 
 module.exports = {
+  countEmployees,
+  checkOtDate,
   add_otRecord,
   add_otRecordDetail,
   getUserById,
@@ -210,9 +206,10 @@ module.exports = {
   viewOTByEmpId,
   summarySql,
   detailSql,
-  deleteOtDetailByEmpAndDate,
+
+  remove_otRecordDetail,
   deleteOrphanRecordsByDate,
-  findRecordIdByEmployeeAndDate,
+  findRecordIdByDate,
   update_otRecordTimes,
   clearAssignmentEmployee,
   showOtEmployee,
