@@ -26,6 +26,7 @@ router.post('/add/report', verifyToken, report_controller.addReport);
 router.post('/getAll/report', verifyToken, report_controller.getAllReport);
 router.post('/getOne/report', verifyToken, report_controller.getOneReport)
 router.put('/update/report', verifyToken, report_controller.updateReport)
+router.delete('/delete/report', verifyToken, report_controller.deleteReport)
 //lottory
 router.post('/lottory/getAll', verifyToken,report_controller.getAllLottory)
 
@@ -41,7 +42,7 @@ router.post('/report/otHours', verifyToken, manageOt_controller.reportOtHours);
 // bank service
 const addBankServiceController = require('../src/bank_service/bank_service_controller')
 router.post('/add/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.addBankService )
-router.post('/getAll/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.getAllBankService )
+router.post('/getAll/bankService', verifyToken,addBankServiceController.getAllBankService )
 router.put('/update/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.updateBankService )
 router.delete('/delete/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.deleteBankService )
 

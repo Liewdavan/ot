@@ -104,7 +104,7 @@ const deleteOrphanRecordsByDate = `
 const clearAssignmentEmployee = `
 UPDATE tbl_ot_records_detail
 SET employee_id = ?, add_by = ?, updated_at = NOW()
-WHERE id = ?`
+WHERE ot_detail_id = ?`
 
 // const testAPI = `SET @param_month = '?';
 

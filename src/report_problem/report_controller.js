@@ -8,7 +8,7 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 
 const addReport = (req, res) => {
     try {
-        const { lottory_type_id, record_id, listDescription } = req.body;
+        const { lottory_type_id, record_id, ot_date, listDescription } = req.body;
 
         if (!lottory_type_id) {
             return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
@@ -18,20 +18,45 @@ const addReport = (req, res) => {
             return SendError400(res, EMessage.BadRequest + " please add at least one description");
         }
 
-        const values = listDescription.map(item => [
-            lottory_type_id,
-            item.description,
-            record_id,
-            item.bank_id,
-            new Date()   
-        ]);
-        connected.query(queries.addReportProblem, [values], (err, result) => {
-            if (err) {
-                console.error("DB Error:", err);
-                return SendError500(res, "Database error");
+        // If no record_id provided, create a new OT record first
+        if (!record_id) {
+            if (!ot_date) {
+                return SendError400(res, EMessage.BadRequest + " please provide ot_date when creating new record");
             }
-            return SendCreate(res, SMessage.Insert + " successful", { inserted: result.affectedRows });
-        });
+            
+            // Create new OT record
+            connected.query(queries.addOtRecord, [ot_date, 1], (err, result) => {
+                if (err) {
+                    console.error("DB Error creating OT record:", err);
+                    return SendError500(res, "Database error");
+                }
+                
+                const newRecordId = result.insertId;
+                insertDescriptions(newRecordId);
+            });
+        } else {
+            insertDescriptions(record_id);
+        }
+
+        function insertDescriptions(recordId) {
+            const values = listDescription.map(item => [
+                lottory_type_id,
+                recordId,
+                item.description,
+                item.bank_id
+            ]);
+            
+            connected.query(queries.addReportProblem, [values], (err, result) => {
+                if (err) {
+                    console.error("DB Error:", err);
+                    return SendError500(res, "Database error");
+                }
+                return SendCreate(res, SMessage.Insert + " successful", { 
+                    inserted: result.affectedRows,
+                    record_id: recordId 
+                });
+            });
+        }
 
     } catch (error) {
         console.error("addReport Error:", error);
@@ -64,44 +89,82 @@ const getOneReport = (req, res) => {
 };
 const updateReport = (req, res) => {
     try {
-        const { description_id, lottory_type_id, record_id, listDescription } = req.body;
+        const { record_id, lottory_type_id, listDescription } = req.body;
 
-        if (!description_id) {
-            return SendError400(res, EMessage.BadRequest + " please provide description_id");
+        if (!record_id) {
+            return SendError400(res, EMessage.BadRequest + " please provide record_id");
         }
         if (!lottory_type_id) {
             return SendError400(res, EMessage.BadRequest + " please add the lottory type id");
-        }
-        if (!record_id) {
-            return SendError400(res, EMessage.BadRequest + " please add the record_id");
         }
         if (!Array.isArray(listDescription) || listDescription.length === 0) {
             return SendError400(res, EMessage.BadRequest + " please add at least one description");
         }
 
-        let updated = 0;
+        // First, delete all existing descriptions for this record
+        connected.query(queries.deleteReportByRecordId, [record_id], (err, deleteResult) => {
+            if (err) {
+                console.error("DB Error deleting old records:", err);
+                return SendError500(res, "Database error");
+            }
 
-        listDescription.forEach((item, index) => {
-            connected.query(
-                queries.updateReportProblem,
-                [lottory_type_id, item.description, record_id, item.bank_id, description_id],
-                (err, result) => {
-                    if (err) {
-                        console.error("DB Error:", err);
-                        return SendError500(res, "Database error");
-                    }
+            // Then insert the new descriptions
+            const values = listDescription.map(item => [
+                lottory_type_id,
+                record_id,
+                item.description,
+                item.bank_id
+            ]);
 
-                    updated += result.affectedRows;
-
-                    if (index === listDescription.length - 1) {
-                        return SendSuccess(res, "Update successful", { updated });
-                    }
+            connected.query(queries.addReportProblem, [values], (err, result) => {
+                if (err) {
+                    console.error("DB Error inserting new records:", err);
+                    return SendError500(res, "Database error");
                 }
-            );
+                return SendSuccess(res, "Update successful", { 
+                    deleted: deleteResult.affectedRows,
+                    inserted: result.affectedRows 
+                });
+            });
         });
 
     } catch (error) {
         console.error("updateReport Error:", error);
+        return SendError500(res, "Server error");
+    }
+};
+
+const deleteReport = (req, res) => {
+    try {
+        const { record_id } = req.body;
+
+        if (!record_id) {
+            return SendError400(res, EMessage.BadRequest + " please provide record_id");
+        }
+
+        // First delete all descriptions for this record
+        connected.query(queries.deleteReportByRecordId, [record_id], (err, deleteResult) => {
+            if (err) {
+                console.error("DB Error deleting descriptions:", err);
+                return SendError500(res, "Database error");
+            }
+
+            // Then delete the OT record itself
+            connected.query(queries.deleteOtRecord, [record_id], (err, otDeleteResult) => {
+                if (err) {
+                    console.error("DB Error deleting OT record:", err);
+                    return SendError500(res, "Database error");
+                }
+
+                return SendSuccess(res, "Delete successful", { 
+                    descriptionsDeleted: deleteResult.affectedRows,
+                    otRecordDeleted: otDeleteResult.affectedRows 
+                });
+            });
+        });
+
+    } catch (error) {
+        console.error("deleteReport Error:", error);
         return SendError500(res, "Server error");
     }
 };
@@ -120,6 +183,7 @@ module.exports = {
     getAllReport,
     getOneReport,
     updateReport,
+    deleteReport,
     getAllLottory
 }
 // my API report

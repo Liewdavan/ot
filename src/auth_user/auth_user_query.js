@@ -58,6 +58,44 @@ const checkPhoneNumber = `
     FROM tbl_employees 
     WHERE phone_number = ? AND employee_id != ?;
 `;
+const phone_user = `
+SELECT 
+    e.employee_id, 
+    e.first_name, 
+    e.last_name,
+    e.employee_password, 
+    e.employee_status_id,
+    e.phone_number, 
+
+    e.village_id,
+    v.village_name,
+
+    d.district_id,
+    d.district_name,
+
+    p.province_id,
+    p.province_name,
+
+    r.role_id,
+    r.role_name,
+
+    pr.permission_id,
+    pmt.permission_name,
+    pr.status
+
+FROM tbl_employees e
+JOIN tbl_role r ON e.role_id = r.role_id
+LEFT JOIN tbl_village v ON v.village_id = e.village_id
+LEFT JOIN tbl_district d ON d.district_id = v.district_id
+LEFT JOIN tbl_province p ON p.province_id = d.province_id
+
+LEFT JOIN tbl_permission_role pr ON r.role_id = pr.role_id
+LEFT JOIN tbl_permission pmt ON pr.permission_id = pmt.permission_id
+
+WHERE e.phone_number = ? 
+
+`;
+
 const updateUser = `CALL UpdateEmployee(?, ?, ?, ?, ?, ?, ?, ?);`;
 const updateUserDirect = `
   UPDATE tbl_employees
@@ -71,7 +109,7 @@ const updateUserDirect = `
       updated_at = NOW()
   WHERE employee_id = ?
 `;
-const register = `INSERT INTO tbl_employees (first_name,last_name, role_id, employee_password, created_at, updated_at)VALUES (?,?, ?, ?, NOW(), NOW())`;
+const register = `INSERT INTO tbl_employees (first_name,last_name,phone_number, role_id, employee_password, created_at, updated_at)VALUES (?,?,?, ?, ?, NOW(), NOW())`;
 const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
 const searchUser = `
@@ -165,7 +203,8 @@ module.exports = {
     getSuperAdminPassword,
     checkPhoneNumberAdd,
     updateUserPassword,
-    updateUserDirect
+    updateUserDirect,
+    phone_user
 
 
 }
