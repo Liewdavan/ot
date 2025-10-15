@@ -1,4 +1,10 @@
 const checkPhoneNumber = `SELECT phone_number FROM tbl_employees WHERE phone_number =?`;
+const checkPhoneNumbers = `
+    SELECT employee_id 
+    FROM tbl_employees 
+    WHERE phone_number = ? AND employee_id != ?;
+`;
+const empId = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
 const updateEmployee = `UPDATE tbl_employees SET
                 gender_id=?,
                 first_name = ?,
@@ -52,5 +58,7 @@ module.exports = {
     dropDownAllAddress,
     dropDownRole,
     addEmployee,
-    getAllEmployees
+    getAllEmployees,
+    checkPhoneNumbers,
+    empId
 }

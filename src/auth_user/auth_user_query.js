@@ -60,39 +60,35 @@ const checkPhoneNumber = `
 `;
 const phone_user = `
 SELECT 
-    e.employee_id, 
-    e.first_name, 
+    e.employee_id,
+    e.first_name,
     e.last_name,
-    e.employee_password, 
+    e.phone_number,
+    e.employee_password,
     e.employee_status_id,
-    e.phone_number, 
-
+    e.gender_id,
+    COALESCE(g.gender, 'ບໍ່ມີ') AS gender_name,
     e.village_id,
-    v.village_name,
-
-    d.district_id,
-    d.district_name,
-
-    p.province_id,
-    p.province_name,
-
-    r.role_id,
+    COALESCE(v.village_name, 'ບໍ່ມີ') AS village_name,
+    COALESCE(d.district_id, 0) AS district_id,
+    COALESCE(d.district_name, 'ບໍ່ມີ') AS district_name,
+    COALESCE(p.province_id, 0) AS province_id,
+    COALESCE(p.province_name, 'ບໍ່ມີ') AS province_name,
+    e.role_id,
     r.role_name,
-
+    e.image,
     pr.permission_id,
     pmt.permission_name,
     pr.status
-
 FROM tbl_employees e
-JOIN tbl_role r ON e.role_id = r.role_id
+LEFT JOIN tbl_gender g ON g.gender_id = e.gender_id
 LEFT JOIN tbl_village v ON v.village_id = e.village_id
 LEFT JOIN tbl_district d ON d.district_id = v.district_id
 LEFT JOIN tbl_province p ON p.province_id = d.province_id
-
-LEFT JOIN tbl_permission_role pr ON r.role_id = pr.role_id
+LEFT JOIN tbl_role r ON r.role_id = e.role_id
+LEFT JOIN tbl_permission_role pr ON pr.role_id = r.role_id
 LEFT JOIN tbl_permission pmt ON pr.permission_id = pmt.permission_id
-
-WHERE e.phone_number = ? 
+WHERE e.phone_number = ?
 
 `;
 
@@ -188,7 +184,44 @@ const upload_image = `update tbl_employees set image = ? where employee_id = ?`;
 const getSuperAdminPassword = `SELECT employee_password FROM tbl_employees WHERE role_id = 1 LIMIT 1`;
 
 const updateUserPassword = `UPDATE tbl_employees SET employee_password = ? WHERE employee_id = ?`;
+const getImageUrl = `
+SELECT 
+    e.employee_id,
+    e.first_name,
+    e.last_name,
+    e.phone_number,
+    e.image,
+    
+    g.gender_id,
+    g.gender,
+
+    r.role_id,
+    r.role_name,
+
+    s.employee_status_id,
+    s.employee_status_name,
+
+    v.village_id,
+    v.village_name,
+
+    d.district_id,
+    d.district_name,
+
+    p.province_id,
+    p.province_name
+
+FROM tbl_employees AS e
+LEFT JOIN tbl_gender AS g ON e.gender_id = g.gender_id
+LEFT JOIN tbl_role AS r ON e.role_id = r.role_id
+LEFT JOIN tbl_employee_status AS s ON e.employee_status_id = s.employee_status_id
+LEFT JOIN tbl_village AS v ON e.village_id = v.village_id
+LEFT JOIN tbl_district AS d ON v.district_id = d.district_id
+LEFT JOIN tbl_province AS p ON d.province_id = p.province_id
+WHERE e.employee_id = ?
+`;
+
 module.exports = {
+    getImageUrl,
     checkEmpByName,
     addUser,
     checkPhoneNumber,

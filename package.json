@@ -4,7 +4,7 @@
 
         "test": "echo \"Error: no test specified\" && exit 1",
 
-        "start": "nodemon ot_system.js"
+        "start": "nodemon ot_systems.js"
 
     },
 
@@ -29,8 +29,6 @@
         "express-fileupload": "^1.5.2",
 
         "express-validator": "^7.2.1",
-
-        "fs": "^0.0.1-security",
 
         "helmet": "^8.1.0",
 

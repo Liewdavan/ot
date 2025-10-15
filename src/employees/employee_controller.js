@@ -4,11 +4,12 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const queries = require("./employee_qry.js");
 const connected = require("../../connection/connection.js");
+
 const {
   EMessage,
   SMessage,
   Role,
-  StatusOrder
+  StatusOrder,
 } = require("../../service/message.js");
 const {
   SendError400,
@@ -17,7 +18,7 @@ const {
   SendAlready,
   SendError401,
   SendError404,
-  SendError500
+  SendError500,
 } = require("../../service/response.js");
 
 const addEmployee = async (req, res) => {
@@ -26,7 +27,10 @@ const addEmployee = async (req, res) => {
     const add_by = req.user.employee_id;
 
     if (!first_name || !last_name || !role_id) {
-      return SendError400(res, EMessage.BadRequest + " please input all fields");
+      return SendError400(
+        res,
+        EMessage.BadRequest + " please input all fields"
+      );
     }
 
     connected.query(
@@ -44,31 +48,35 @@ const addEmployee = async (req, res) => {
 };
 
 const updateEmployee = async (req, res) => {
-  const {
-    employee_id,
-    gender_id,
-    first_name,
-    last_name,
-    phone_number,
+  const { employee_id, gender_id, first_name, last_name, phone_number } =req.body;
 
-  } = req.body;
+    if (!employee_id || !first_name || !last_name || !gender_id || !phone_number) {
+      return SendError400(res, EMessage.BadRequest + " please input all fields");
+    }
 
-  try {
-    if (!employee_id) return SendError400(res, "employee_id missing");
+        connected.query(queries.empId, [employee_id], (err, result) => {
+      if(err) throw err;
+      if(!result.length > 0){ 
+        return SendError404(res, EMessage.NotFound + " employee");
+       }
+        connected.query(queries.checkPhoneNumbers, [phone_number, employee_id], (err, result) => {
+      if(err) throw err;
+      if(result.length > 0){ 
+        return SendError400(res, "Phone number already in use");
+       }
+      connected.query(queries.updateEmployee, [gender_id, first_name, last_name, phone_number, employee_id], (err, result) => {
+      if(err) throw err;
+      return SendSuccess(res, SMessage.Update + " User updated successfully");
+    })
+    })
+    })
 
-    connected.query(
-      queries.updateEmployee,
-      [gender_id, first_name, last_name, phone_number, employee_id],
-      (err) => {
-        if (err) throw err;
-        return SendSuccess(res, "User updated successfully");
-      }
-    );
-  } catch (error) {
-    console.error(error);
-    return SendError500(res, EMessage.Server);
-  }
-};
+}
+  
+
+
+
+
 
 const updateEmployeeAddress = async (req, res) => {
   try {
@@ -87,7 +95,10 @@ const updateEmployeeAddress = async (req, res) => {
         }
 
         if (results.affectedRows === 0) {
-          return SendError404(res, "Employee not found or address is already the same.");
+          return SendError404(
+            res,
+            "Employee not found or address is already the same."
+          );
         }
 
         return SendSuccess(res, "User address updated successfully.");
@@ -105,7 +116,7 @@ const dropDownOneAddress = (req, res) => {
   if (!village_id) {
     return res.status(400).json({
       status: 400,
-      message: "village_id is required"
+      message: "village_id is required",
     });
   }
 
@@ -116,13 +127,15 @@ const dropDownOneAddress = (req, res) => {
     }
 
     if (!result.length) {
-      return res.status(404).json({ status: 404, message: "Address not found" });
+      return res
+        .status(404)
+        .json({ status: 404, message: "Address not found" });
     }
 
     return res.status(200).json({
       status: 200,
       message: "success",
-      data: result[0]
+      data: result[0],
     });
   });
 };
@@ -135,13 +148,15 @@ const dropDownAllAddress = (req, res) => {
     }
 
     if (!result.length) {
-      return res.status(404).json({ status: 404, message: "Address not found" });
+      return res
+        .status(404)
+        .json({ status: 404, message: "Address not found" });
     }
 
     return res.status(200).json({
       status: 200,
       message: "success",
-      data: result
+      data: result,
     });
   });
 };
@@ -160,7 +175,7 @@ const dropDownAllRole = (req, res) => {
     return res.status(200).json({
       status: 200,
       message: "success",
-      data: result
+      data: result,
     });
   });
 };
@@ -186,7 +201,6 @@ const updateEmployeeAmin = async (req, res) => {
 };
 
 const getAllEmployees = (req, res) => {
-
   connected.query(queries.getAllEmployees, (err, result) => {
     if (err) throw err;
     if (!result.length) return SendError404(res, "No users found");
@@ -202,5 +216,5 @@ module.exports = {
   dropDownOneAddress,
   dropDownAllAddress,
   dropDownAllRole,
-  getAllEmployees
+  getAllEmployees,
 };

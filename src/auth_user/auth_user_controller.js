@@ -5,6 +5,8 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const queries = require("./auth_user_query.js");
 const connected = require("../../connection/connection.js");
+const util = require("util");
+const query = util.promisify(connected.query).bind(connected);
 const {
   EMessage,
   SMessage,
@@ -52,76 +54,72 @@ const register_user = async (req, res) => {
 const loginUser = (req, res) => {
   const { phone_number, employee_password } = req.body;
   if (!phone_number || !employee_password) {
-    return SendError400(res, EMessage.BadRequest + " please input all fields");
+    return SendError400(res, "Please input all fields");
   }
 
-  connected.query(
-    queries.phone_user,
-    [phone_number],
-    async (error, results) => {
-      if (error) return SendError400(res, error);
+  connected.query(queries.phone_user, [phone_number], async (error, results) => {
+    if (error) return SendError500(res, error);
 
-      if (results.length === 0) {
-        return SendError401(res, "Invalid phone_number or password");
-      }
-
-      const employee = results[0];
-      const validPassword = await bcrypt.compare(
-        employee_password,
-        employee.employee_password
-      );
-
-      if (!validPassword) {
-        return SendError401(res, "Invalid phone_number or password");
-      }
-
-      const permissions = results
-        .filter((r) => r.permission_id)
-        .map((r) => ({
-          permission_id: r.permission_id,
-          permissions_name: r.permission_name,
-          status: r.status,
-        }));
-
-      const accessToken = jwt.sign(
-        {
-          employee_id: employee.employee_id,
-          employee_status_id: employee.employee_status_id,
-          role_id: employee.role_id,
-          role: employee.role_name,
-          permissions: permissions.map((p) => p.name),
-        },
-        secretkey,
-        { expiresIn: "1d" }
-      );
-
-      return res.json({
-        resultCode: "OK",
-        accessToken,
-        payload: {
-          employee_id: employee.employee_id,
-          first_name: employee.first_name,
-          last_name: employee.last_name,
-          phone_number: employee.phone_number,
-
-          village_id: employee.village_id,
-          village_name: employee.village_name,
-
-          district_id: employee.district_id,
-          district_name: employee.district_name,
-
-          province_id: employee.province_id,
-          province_name: employee.province_name,
-
-          role_id: employee.role_id,
-          role_name: employee.role_name,
-          employee_status_id: employee.employee_status_id,
-        },
-        permissions,
-      });
+    if (results.length === 0) {
+      return SendError401(res, "Invalid phone_number or password");
     }
-  );
+
+    const employee = results[0];
+    const validPassword = await bcrypt.compare(employee_password, employee.employee_password);
+    if (!validPassword) {
+      return SendError401(res, "Invalid phone_number or password");
+    }
+
+    // permissions array
+    const permissions = results
+      .filter(r => r.permission_id)
+      .map(r => ({
+        permission_id: r.permission_id,
+        permission_name: r.permission_name,
+        status: r.status
+      }));
+
+    const accessToken = jwt.sign({
+      employee_id: employee.employee_id,
+      employee_status_id: employee.employee_status_id,
+      role_id: employee.role_id,
+      role: employee.role_name,
+      gender_id: employee.gender_id,
+      gender_name: employee.gender_name,
+      village_id: employee.village_id,
+      village_name: employee.village_name,
+      district_id: employee.district_id,
+      district_name: employee.district_name,
+      province_id: employee.province_id,
+      province_name: employee.province_name
+    }, secretkey, { expiresIn: "1d" });
+
+    return res.json({
+      resultCode: "OK",
+      accessToken,
+      payload: {
+        employee_id: employee.employee_id,
+        first_name: employee.first_name,
+        last_name: employee.last_name,
+        phone_number: employee.phone_number,
+        gender_id: employee.gender_id,
+        gender_name: employee.gender_name,
+        village_id: employee.village_id,
+        village_name: employee.village_name,
+        district_id: employee.district_id,
+        district_name: employee.district_name,
+        province_id: employee.province_id,
+        province_name: employee.province_name,
+        role_id: employee.role_id,
+        role_name: employee.role_name,
+        image: employee.image || null,
+        employee_status_id: employee.employee_status_id,
+      },
+      permissions
+    });
+  });
 };
+
 
 const addUser = async (req, res) => {
   try {
@@ -219,7 +217,7 @@ const updateUser = async (req, res) => {
       }
 
       if (results.length > 0) {
-        return SendAlready(res, "Phone number already used by another employee");
+        return SendAlready(res, "ເບີໂທນີ້ໄດ້ຖືກນຳໃຊ້ແລ້ວ");
       }
 
       connected.query(
@@ -255,13 +253,13 @@ const updateUser = async (req, res) => {
                   console.error("Direct UPDATE error:", upErr);
                   return SendError500(res, EMessage.Server);
                 }
-                return SendSuccess(res, SMessage.Update + " employee successfully");
+                return SendSuccess(res, SMessage.Update + " ພະນັກງານສຳເລັດແລ້ວ");
               }
             );
             return;
           }
 
-          return SendSuccess(res, SMessage.Update + " employee successfully");
+          return SendSuccess(res, SMessage.Update + " ພະນັກງານສຳເລັດແລ້ວ");
         }
       );
     });
@@ -338,25 +336,8 @@ const getOneUser = (req, res) => {
   });
 };
 
-// ------------------ Upload Image ------------------
-const upload_image = (req, res) => {
-  const employee_id = req.user.employee_id;
-  const file = req.file;
-  if (!file) return SendError400(res, "Please upload image first");
 
-  connected.query(
-    queries.upload_image,
-    [file.filename, employee_id],
-    (err, result) => {
-      if (err) return SendError500(res, err);
-      if (!result.affectedRows) return SendError400(res, "Cannot update image");
-      return res.json({
-        resultCode: "success",
-        imagePath: `http://localhost:7878/profile/${file.filename}`,
-      });
-    }
-  );
-};
+
 
 const deleteUsers = async (req, res) => {
   try {
@@ -428,6 +409,82 @@ const deleteUsers = async (req, res) => {
   }
 };
 
+const upload_image = async (req, res) => {
+  try {
+    const employee_id = req.user?.employee_id;
+    const file = req.file;
+
+    if (!employee_id) return SendError400(res, "User not authenticated");
+    if (!file) return SendError400(res, "Please upload image first");
+
+    console.log("Employee ID:", employee_id, "Filename:", file.filename);
+
+    const selectSql = "SELECT image FROM tbl_employees WHERE employee_id = ?";
+    const rows = await query(selectSql, [employee_id]);
+
+    if (!rows || rows.length === 0) {
+      return SendError400(res, "Employee not found");
+    }
+
+    const currentImage = rows[0].image;
+    if (currentImage === file.filename) {
+      return res.json({
+        resultCode: "success",
+        message: "Image already up-to-date",
+        imagePath: `${process.env.BASE_URL_AUTHUSER || "http://128.199.85.114:7878"}/profile/${file.filename}`,
+      });
+    }
+
+    const updateSql = "UPDATE tbl_employees SET image = ? WHERE employee_id = ?";
+    const result = await query(updateSql, [file.filename, employee_id]);
+
+    if (!result.affectedRows) {
+      return SendError400(res, "Cannot update image");
+    }
+
+    return res.json({
+      resultCode: "success",
+      message: "Image updated successfully",
+      imagePath: `${process.env.BASE_URL_AUTHUSER || "http://128.199.85.114:7878"}/profile/${file.filename}`,
+    });
+
+  } catch (error) {
+    console.error("upload_image error:", error);
+    return SendError500(res, "Server error");
+  }
+};
+
+
+const getProfileUrl = (req, res) => {
+  const { employee_id } = req.body;
+
+  if (!employee_id) {
+    return res.status(400).json({ resultCode: "employee_id is required" });
+  }
+
+  connected.query(queries.getImageUrl, [employee_id], (err, results) => {
+    if (err) {
+      console.error("DB Error:", err);
+      return res.status(500).json({ resultCode: "internal server error" });
+    }
+
+    if (!results || results.length === 0) {
+      return res.status(404).json({ resultCode: "link not found" });
+    }
+
+    const picture_path = results[0].image;
+    const baseUrl = "http://128.199.85.114:7878";
+
+    return res.json({
+      resultCode: "success",
+      data: {
+        ...results[0],
+        picture_url: `${baseUrl}/profile/${picture_path}`,
+      },
+    });
+  });
+};
+
 module.exports = {
   loginUser,
   addUser,
@@ -439,4 +496,5 @@ module.exports = {
   upload_image,
   deleteUsers,
   updateUserPassword,
+  getProfileUrl
 };

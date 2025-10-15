@@ -17,6 +17,8 @@ router.post('/search/employee', verifyToken, auth_user_controller.searchUser);
 router.post('/getAll/employee', verifyToken, auth_user_controller.getAllUser);
 router.post('/getOne/employee', verifyToken, auth_user_controller.getOneUser);
 router.put("/upload/image", upload.single('image'), verifyToken, auth_user_controller.upload_image);
+router.post('/getProfileUrl', verifyToken, auth_user_controller.getProfileUrl);
+
 
 
 
