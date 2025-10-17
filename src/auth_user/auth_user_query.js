@@ -122,8 +122,6 @@ WHERE e.first_name LIKE ?
    OR e.last_name LIKE ?
    OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?
    OR e.phone_number LIKE ?
-   OR r.role_name LIKE ?
-   OR e.created_at LIKE ?;
 
 `;
 const getAllUser = `SELECT

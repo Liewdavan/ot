@@ -1,7 +1,7 @@
 const { SECRETKEY } = require("../../config/config.js");
 const secretkey = SECRETKEY;
 const jwt = require("jsonwebtoken");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const queries = require("./employee_qry.js");
 const connected = require("../../connection/connection.js");
 

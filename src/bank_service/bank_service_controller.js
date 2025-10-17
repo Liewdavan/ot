@@ -7,7 +7,7 @@ const { SendError400, SendCreate, SendSuccess, SendAlready, SendError401, SendEr
 
 
 const addBankService = (req, res) => {
-    const { bank_name } = req.body;
+    const { bank_name,bank_status_id } = req.body;
 
     if (!bank_name) {
         return SendError400(res, EMessage.BadRequest + " please check the bank name");
@@ -23,7 +23,7 @@ const addBankService = (req, res) => {
             return SendAlready(res, EMessage.InsertError + " because this bank is already in the system");
         }
 
-        connected.query(queries.addBankService, [bank_name], (err) => {
+        connected.query(queries.addBankService, [bank_name, bank_status_id], (err) => {
             if (err) {
                 console.error("addBankService error:", err);
                 return SendError500(res, "Database error at addBankService");
@@ -39,8 +39,6 @@ const getAllBankService = (req, res) => {
             console.error("getAllBankService error:", err);
             return SendError500(res, "Database error at getAllBankService");
         }
-
-        // ส่ง array เปล่าแทนการไม่ตอบ
         return SendSuccess(res, SMessage.SelectAll, result || []);
     });
 };
@@ -86,6 +84,38 @@ const updateBankService = (req, res) => {
     });
 };
 
+
+const updateBankStatus = (req, res) => {
+    const { bank_id, bank_status_id } = req.body;
+
+    if (!bank_id) {
+        return SendError400(res, EMessage.BadRequest + " please check the bank id");
+    }
+
+    connected.query(queries.checkBankId, [bank_id], (err, result) => {
+        if (err) {
+            console.error("checkBankId error:", err);
+            return SendError500(res, "Database error at checkBankId");
+        }
+
+        if (!result.length) {
+            return SendError404(res, EMessage.NotFound + " no such bank id in the system");
+        }
+        connected.query(queries.updateBankStatus, [bank_status_id, bank_id], (err) => {
+            if (err) {
+                return SendError500(res, "Database error at updateBankStatus");
+            }
+            return SendCreate(res, SMessage.Update + " the bank status");
+        });
+
+    });
+
+
+
+};
+
+
+
 const deleteBankService = (req, res) => {
     const { bank_id } = req.body;
 
@@ -121,12 +151,17 @@ const deleteBankService = (req, res) => {
                 return SendSuccess(res, SMessage.Delete + " the bank service");
             });
         });
-    });
+    })
+
 };
+
+
+
 
 module.exports = {
     addBankService,
     getAllBankService,
     updateBankService,
-    deleteBankService
+    deleteBankService,
+    updateBankStatus
 };

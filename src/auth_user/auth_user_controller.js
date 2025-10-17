@@ -2,7 +2,7 @@
 const { SECRETKEY } = require("../../config/config.js");
 const secretkey = SECRETKEY;
 const jwt = require("jsonwebtoken");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const queries = require("./auth_user_query.js");
 const connected = require("../../connection/connection.js");
 const util = require("util");
@@ -35,14 +35,14 @@ const register_user = async (req, res) => {
     [phone_number],
     async (err, results) => {
       if (err) throw err;
-      if (results.length > 0) return SendError400(res, EMessage.Already +  " exit phone number already")  ;
+      if (results.length > 0) return SendError400(res, EMessage.Already + " exit phone number already");
       const encryptPassword = await bcrypt.hash(employee_password, 10);
       connected.query(
         queries.register,
         [first_name, last_name, phone_number, role_id, encryptPassword],
         (err, results) => {
           if (err) throw err;
-         return SendCreate(res, SMessage.Insert + " successful");
+          return SendCreate(res, SMessage.Insert + " successful");
         }
       );
     }
@@ -60,15 +60,26 @@ const loginUser = (req, res) => {
   connected.query(queries.phone_user, [phone_number], async (error, results) => {
     if (error) return SendError500(res, error);
 
+
     if (results.length === 0) {
       return SendError401(res, "Invalid phone_number or password");
     }
 
     const employee = results[0];
+
+
     const validPassword = await bcrypt.compare(employee_password, employee.employee_password);
     if (!validPassword) {
       return SendError401(res, "Invalid phone_number or password");
     }
+    // const isMatch = await bcrypt.compare(employee_password, employee.employee_password);
+
+    //   if (!isMatch) {
+    //     return res.status(401).json({
+    //       success: false,
+    //       message: "Invalid phone_number or password",
+    //     });
+    //   }
 
     // permissions array
     const permissions = results

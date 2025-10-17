@@ -22,7 +22,7 @@ const viewOTByEmpId = `CALL get_ot_report_by_employeeId(?)`
 
 const getUserById = `SELECT first_name, last_name FROM tbl_employees WHERE employee_id = ?`
 const dropdownEmployees = `SELECT employee_id, CONCAT(first_name, " ", last_name) AS full_name FROM tbl_employees`
-
+const dropdownGender = ` SELECT * FROM tbl_gender`
 const summarySql = `
   SELECT 
     e.employee_id,
@@ -194,6 +194,7 @@ const countEmployees = "SELECT COUNT(*) AS count FROM tbl_ot_records_detail WHER
 
 
 module.exports = {
+  dropdownGender,
   countEmployees,
   checkOtDate,
   add_otRecord,

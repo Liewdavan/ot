@@ -2,7 +2,7 @@
 const { SECRETKEY } = require("../../config/config.js");
 const secretkey = SECRETKEY;
 const jwt = require("jsonwebtoken");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const queries = require("./manageOt_query.js");
 const connected = require("../../connection/connection.js");
 const {
@@ -22,117 +22,6 @@ const {
 } = require("../../service/response.js");
 const moment = require("moment");
 
-// add 2 tbl for record the OT of employee
-// const add_ot = (req, res) => {
-//     const { employee_id = [], start_time, end_time, ot_date, ot_type_id = 1 } = req.body;
-
-//     const token = req.headers.authorization?.split(" ")[1];
-//     if (!token) return SendError401(res, "No token provided");
-
-//     jwt.verify(token, secretkey, (token_err, decoded) => {
-//         if (token_err) {
-//             return SendError401(res, EMessage.Unauthorized + " token error ");
-//         }
-
-//         try {
-//             const add_by = decoded.employee_id;
-//             const start = moment(start_time, "HH:mm", true);
-//             const end = moment(end_time, "HH:mm", true);
-
-//             if (!start.isValid() || !end.isValid()) {
-//                 return SendError500(res, EMessage.BadRequest + " Invalid time format");
-//             }
-//             if (end.isSameOrBefore(start)) {
-//                 return SendError500(res, EMessage.BadRequest + " End time must be greater than Start time");
-//             }
-
-//             const total_hours = parseFloat(end.diff(start, "hours", true).toFixed(2));
-
-//             connected.query(queries.checkOtDate,
-//                 [ot_date],
-//                 (err, rows) => {
-//                     if (err) {
-//                         console.error("Error check ot_date:", err);
-//                         return SendError500(res, EMessage.Server);
-//                     }
-
-//                     let record_id;
-//                     if (rows.length > 0) {
-//                         record_id = rows[0].record_id;
-
-//                         connected.query(
-//                             queries.update_otRecordTimes,
-//                             [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, record_id],
-//                             (upErr) => {
-//                                 if (upErr) {
-//                                     console.error("Error update_otRecordTimes:", upErr);
-//                                     return SendError500(res, EMessage.Server);
-//                                 }
-//                                 insertEmployees(record_id);
-//                             }
-//                         );
-//                     } else {
-//                         connected.query(
-//                             queries.add_otRecord,
-//                             [start.format("HH:mm:ss"), end.format("HH:mm:ss"), total_hours, ot_date, ot_type_id],
-//                             (insertErr, result) => {
-//                                 if (insertErr) {
-//                                     console.error("Error add_otRecord:", insertErr);
-//                                     return SendError500(res, EMessage.Server);
-//                                 }
-//                                 record_id = result.insertId;
-//                                 insertEmployees(record_id);
-//                             }
-//                         );
-//                     }
-
-// function insertEmployees(record_id) {
-//     // นับว่ามีคนทำ OT ในวันนั้นแล้วกี่คน
-//     connected.query(queries.countEmployeesInDate,
-//         [ot_date],
-//         (countErr, countRows) => {
-//             if (countErr) {
-//                 console.error("Error countEmployeesInDate:", countErr);
-//                 return SendError500(res, EMessage.Server);
-//             }
-//             const currentCount = countRows[0].count;
-
-//             if (currentCount + employee_id.length > 2) {
-//                 return SendError400(res, "❌ 1 วันทำ OT ได้ไม่เกิน 2 คน");
-//             }
-
-//             // Multi insert
-//             const values = employee_id.map(eid => [record_id, eid, add_by, new Date()]);
-//             connected.query(queries.add_otRecordDetailMulti,  // << ใช้ add_otRecordDetailMulti
-//                 [values],
-//                 (insErr) => {
-//                     if (insErr) {
-//                         console.error("Error add_otRecordDetailMulti:", insErr);
-//                         return SendError500(res, EMessage.Server);
-//                     }
-
-//                     return SendCreate(res, {
-//                         message: SMessage.Insert,
-//                         record_id,
-//                         employees: employee_id,
-//                         ot_date,
-//                         start_time: start.format("HH:mm:ss"),
-//                         end_time: end.format("HH:mm:ss"),
-//                         total_hours
-//                     });
-//                 }
-//             );
-//         }
-//     );
-// }
-//                 }
-//             );
-//         } catch (error) {
-//             console.error("Error calculate total_hours:", error);
-//             return SendError500(res, EMessage.Server);
-//         }
-//     });
-// };
 const add_ot = (req, res) => {
   const {
     employee_id,
@@ -152,7 +41,6 @@ const add_ot = (req, res) => {
       if (err) return SendError500(res, "Server error");
       let record_id = rows.length ? rows[0].record_id : null;
 
-      // ถ้าวันนี้ยังไม่มี record → insert record ใหม่
       const insertRecordIfNeeded = (cb) => {
         if (record_id) return cb(null, record_id);
 
@@ -176,7 +64,6 @@ const add_ot = (req, res) => {
       insertRecordIfNeeded((err3, record_id) => {
         if (err3) return SendError500(res, "Error inserting record");
 
-        // ตรวจสอบจำนวนพนักงานก่อน insert detail
         connected.query(
           queries.countEmployeesInDate,
           [ot_date],
@@ -185,14 +72,14 @@ const add_ot = (req, res) => {
             if (countRows[0].count >= 2) {
               return SendError400(res, "ມື້ນີ້ມີພະນັກງານຄົບສອງຄົນແລ້ວ");
             }
-            console.log(
-              "record_id:",
-              record_id,
-              "employee_id:",
-              employee_id,
-              "add_by:",
-              add_by
-            );
+            // console.log(
+            //   "record_id:",
+            //   record_id,
+            //   "employee_id:",
+            //   employee_id,
+            //   "add_by:",
+            //   add_by
+            // );
 
             connected.query(
               queries.add_otRecordDetail,
@@ -302,6 +189,21 @@ const dropdownEmployees = (req, res) => {
   jwt.verify(token, secretkey, (err) => {
     if (err) return SendError401(res, "Token invalid");
     connected.query(queries.dropdownEmployees, (qErr, results) => {
+      if (qErr) {
+        console.error(qErr);
+        return SendError500(res, "Database error");
+      }
+      return SendSuccess(res, results);
+    });
+  });
+};
+
+const dropdownGender = (req, res) => {
+  const token = req.headers.authorization?.split(" ")[1];
+  if (!token) return SendError401(res, "No token provided");
+  jwt.verify(token, secretkey, (err) => {
+    if (err) return SendError401(res, "Token invalid");
+    connected.query(queries.dropdownGender, (qErr, results) => {
       if (qErr) {
         console.error(qErr);
         return SendError500(res, "Database error");
@@ -465,6 +367,7 @@ module.exports = {
   getEmployeeOTByYear,
   sumEmployeeOt,
   dropdownEmployees,
+  dropdownGender,
   reportOtHours,
   viewOTByEmpId,
   showOtEmployee,

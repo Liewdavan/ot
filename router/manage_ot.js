@@ -11,6 +11,8 @@ router.post('/get/sumEmployeeOt', verifyToken, manageOt_controller.sumEmployeeOt
 router.post('/show/ot/employee', verifyToken, manageOt_controller.showOtEmployee);
 
 router.get('/dropdown/employees', verifyToken, manageOt_controller.dropdownEmployees);
+router.get('/dropdown/gender', verifyToken, manageOt_controller.dropdownGender);
+
 
 router.post('/remove/assignment', verifyToken, manageOt_controller.remove_ot_assignment);
 

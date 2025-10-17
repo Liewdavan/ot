@@ -45,6 +45,8 @@ router.post('/add/bankService', verifyToken, VerifyPermission(["superAdmin", "ad
 router.post('/getAll/bankService', verifyToken,addBankServiceController.getAllBankService )
 router.put('/update/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.updateBankService )
 router.delete('/delete/bankService', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.deleteBankService )
+router.put('/update/bankStatus', verifyToken, VerifyPermission(["superAdmin", "admin"]),addBankServiceController.updateBankStatus )
+
 
 
 
