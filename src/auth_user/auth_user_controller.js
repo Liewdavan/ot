@@ -35,7 +35,7 @@ const register_user = async (req, res) => {
     [phone_number],
     async (err, results) => {
       if (err) throw err;
-      if (results.length > 0) return SendError400(res, EMessage.Already + " exit phone number already");
+      if (results.length > 0) return SendError400(res, "ເບີໂທນີ້ໄດ້ຖືກນຳໃຊ້ແລ້ວ");
       const encryptPassword = await bcrypt.hash(employee_password, 10);
       connected.query(
         queries.register,

@@ -54,7 +54,7 @@ const updateEmployee = async (req, res) => {
       return SendError400(res, EMessage.BadRequest + " please input all fields");
     }
 
-        connected.query(queries.empId, [employee_id], (err, result) => {
+      connected.query(queries.empId, [employee_id], (err, result) => {
       if(err) throw err;
       if(!result.length > 0){ 
         return SendError404(res, EMessage.NotFound + " employee");
@@ -62,8 +62,8 @@ const updateEmployee = async (req, res) => {
         connected.query(queries.checkPhoneNumbers, [phone_number, employee_id], (err, result) => {
       if(err) throw err;
       if(result.length > 0){ 
-        return SendError400(res, "Phone number already in use");
-       }
+        return SendError400(res, "ເບີໂທນີ້ໄດ້ຖືກນຳໃຊ້ແລ້ວ");
+       }  
       connected.query(queries.updateEmployee, [gender_id, first_name, last_name, phone_number, employee_id], (err, result) => {
       if(err) throw err;
       return SendSuccess(res, SMessage.Update + " User updated successfully");
