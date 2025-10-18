@@ -301,25 +301,21 @@ const updateUserPassword = async (req, res) => {
 // ------------------ Search User ------------------
 const searchUser = (req, res) => {
   const { search_box } = req.body;
+  if (!search_box || search_box.trim() === '') {
+    return res.json([]);
+  }
   const search_value = `%${search_box}%`;
 
   connected.query(
     queries.searchUser,
     [
-      search_value,
-      search_value,
-      search_value,
-      search_value,
-      search_value,
-      search_value,
-    ], // 6 params
+      search_value, search_value, search_value, search_value,
+      search_value, search_value, search_value, search_value
+    ], // 8 params is correct
     (err, results) => {
       if (err) {
         console.error("searchUser error:", err);
         return res.status(500).json({ error: "Database error" });
-      }
-      if (!results.length) {
-        return res.json({ resultCode: "search error" });
       }
       return res.json(results);
     }

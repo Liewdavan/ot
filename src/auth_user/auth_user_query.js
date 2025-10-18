@@ -109,20 +109,46 @@ const register = `INSERT INTO tbl_employees (first_name,last_name,phone_number, 
 const deleteUser = `DELETE FROM tbl_employees WHERE employee_id =?`
 const checkEmpStatus = `SELECT * FROM tbl_employees WHERE employee_id = ?`;
 const searchUser = `
-  SELECT 
-      e.first_name, 
+  SELECT
+      e.employee_id,
+      e.first_name,
       e.last_name,
-      CONCAT(e.first_name, ' ', e.last_name) AS full_name,
+      g.gender,
+      e.gender_id,
       e.phone_number,
-      r.role_name, 
+      r.role_name,
+      e.role_id, 
+      v.village_name,
+      d.district_name,
+      p.province_name,
       e.created_at
   FROM tbl_employees e
+  LEFT JOIN tbl_gender g ON e.gender_id = g.gender_id
   LEFT JOIN tbl_role r ON e.role_id = r.role_id
-WHERE e.first_name LIKE ? 
-   OR e.last_name LIKE ?
-   OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?
-   OR e.phone_number LIKE ?
-
+  LEFT JOIN tbl_village v ON e.village_id = v.village_id
+  LEFT JOIN tbl_district d ON v.district_id = d.district_id
+  LEFT JOIN tbl_province p ON d.province_id = p.province_id
+  WHERE e.first_name LIKE ?
+     OR e.last_name LIKE ?
+     OR CONCAT(e.first_name, ' ', e.last_name) LIKE ?
+     OR e.phone_number LIKE ?
+     OR v.village_name LIKE ?
+     OR d.district_name LIKE ?
+     OR p.province_name LIKE ?
+     OR g.gender LIKE ?
+  GROUP BY
+      e.employee_id,
+      e.first_name,
+      e.last_name,
+      g.gender,
+      e.gender_id,
+      e.phone_number,
+      r.role_name,
+      e.role_id, 
+      v.village_name,
+      d.district_name,
+      p.province_name,
+      e.created_at
 `;
 const getAllUser = `SELECT
     MIN(e.employee_id) AS employee_id,
