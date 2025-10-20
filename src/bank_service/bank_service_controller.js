@@ -37,7 +37,7 @@ const addBankService = (req, res) => {
     if (result.length) {
       return SendAlready(
         res,
-        EMessage.InsertError + " because this bank is already in the system"
+        " ຊື່ນີ້ຖືກນຳໃຊ້ແລ້ວ!"
       );
     }
 
@@ -49,7 +49,7 @@ const addBankService = (req, res) => {
           console.error("addBankService error:", err);
           return SendError500(res, "Database error at addBankService");
         }
-        return SendCreate(res, SMessage.Insert + " this bank");
+        return SendCreate(res, SMessage.Insert + " ທະນາຄານນີ້");
       }
     );
   });
@@ -134,7 +134,7 @@ const updateBankStatus = (req, res) => {
     if (!result.length) {
       return SendError404(
         res,
-        EMessage.NotFound + " no such bank id in the system"
+        EMessage.NotFound + " ບໍ່ມີໃນລະບົບ"
       );
     }
     connected.query(
@@ -154,7 +154,7 @@ const deleteBankService = (req, res) => {
   const { bank_id } = req.body;
 
   if (!bank_id) {
-    return SendError400(res, EMessage.BadRequest + " please check the bank id");
+    return SendError400(res, EMessage.BadRequest + " ກວດສອບ bank id !");
   }
 
   connected.query(
@@ -170,7 +170,7 @@ const deleteBankService = (req, res) => {
         return SendError400(
           res,
           EMessage.Used +
-            " can not delete because this id is used in other table"
+            " ບໍ່ສາມາດລົບໄດ້ "
         );
       }
 

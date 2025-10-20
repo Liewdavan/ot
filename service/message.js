@@ -1,14 +1,14 @@
- const Role = {
+const Role = {
   user: "user",
   admin: "admin",
   owner: "owner",
 };
- const StatusOrder = {
+const StatusOrder = {
   padding: "padding",
   success: "success",
   cancel: "cancel",
 }
- const EMessage = {
+const EMessage = {
   // EMessage = Error Message
   Server: "Error Server Internal",
   BadRequest: "Bad Request",
@@ -25,7 +25,7 @@
   DeleteError: "Error Delete",
   Used: "Used in other table"
 };
- const SMessage = {
+const SMessage = {
   // SMessage = Success Message
   Search: "Search Success",
   SelectOne: "Select One Success",
@@ -38,8 +38,8 @@
   Delete: "Delete Success",
 };
 module.exports = {
-Role,
-StatusOrder, 
-EMessage,
-SMessage 
+  Role,
+  StatusOrder,
+  EMessage,
+  SMessage
 };

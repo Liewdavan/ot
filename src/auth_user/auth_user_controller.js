@@ -24,12 +24,16 @@ const {
 } = require("../../service/response.js");
 
 const register_user = async (req, res) => {
-  const { first_name, last_name, phone_number, role_id, employee_password } =
+  let { first_name, last_name, phone_number, role_id, employee_password } =
     req.body;
 
   if (!first_name && !employee_password && !phone_number) {
     return res.json("no data");
   }
+  if (phone_number.length < 8) {
+    return res.status(400).json({ status: false, message: 'Phone number must be at least 8 digits' });
+  }
+  phone_number = phone_number.length >= 8 ? phone_number.slice(0, 10) : `20${phone_number}`;
   connected.query(
     queries.phone_user,
     [phone_number],
@@ -48,14 +52,16 @@ const register_user = async (req, res) => {
     }
   );
 };
-
-
-
 const loginUser = (req, res) => {
-  const { phone_number, employee_password } = req.body;
+  let { phone_number, employee_password } = req.body;
   if (!phone_number || !employee_password) {
     return SendError400(res, "Please input all fields");
   }
+  if (phone_number.length < 8) {
+    return res.status(400).json({ status: false, message: 'Phone number must be at least 8 digits' });
+  }
+  phone_number = phone_number.length >= 8 ? phone_number.slice(0, 10) : `20${phone_number}`;
+  console.log('Using phone_number:', phone_number);
 
   connected.query(queries.phone_user, [phone_number], async (error, results) => {
     if (error) return SendError500(res, error);
@@ -130,11 +136,9 @@ const loginUser = (req, res) => {
     });
   });
 };
-
-
 const addUser = async (req, res) => {
   try {
-    const {
+    let {
       first_name,
       last_name,
       gender_id,
@@ -159,6 +163,11 @@ const addUser = async (req, res) => {
         EMessage.BadRequest + " please input all fields"
       );
     }
+    if (phone_number.length < 8) {
+      return res.status(400).json({ status: false, message: 'Phone number must be at least 8 digits' });
+    }
+    phone_number = phone_number.length >= 8 ? phone_number.slice(0, 10) : `20${phone_number}`;
+    console.log('Using phone_number:', phone_number);
 
     connected.query(
       queries.checkPhoneNumberAdd,
@@ -166,7 +175,7 @@ const addUser = async (req, res) => {
       async (err, results) => {
         if (err) return SendError400(res, err);
         if (results.length > 0)
-          return SendAlready(res, "Phone number already exists");
+          return SendError400(res, "Phone number already exists");
 
         const hashedPassword = await bcrypt.hash(employee_password, 10);
 
@@ -197,7 +206,7 @@ const addUser = async (req, res) => {
 // ------------------ Update User ------------------
 const updateUser = async (req, res) => {
   try {
-    const {
+    let {
       employee_id,
       first_name,
       last_name,
@@ -220,6 +229,11 @@ const updateUser = async (req, res) => {
     ) {
       return SendError400(res, EMessage.BadRequest + " please input all fields");
     }
+    if (phone_number.length < 8) {
+      return res.status(400).json({ status: false, message: 'Phone number must be at least 8 digits' });
+    }
+    phone_number = phone_number.length >= 8 ? phone_number.slice(0, 10) : `20${phone_number}`;
+    console.log('Using phone_number:', phone_number);
 
     connected.query(queries.checkPhoneNumber, [phone_number, employee_id], (err, results) => {
       if (err) {
@@ -228,7 +242,7 @@ const updateUser = async (req, res) => {
       }
 
       if (results.length > 0) {
-        return SendAlready(res, "ເບີໂທນີ້ໄດ້ຖືກນຳໃຊ້ແລ້ວ");
+        return SendError400(res, "ເບີໂທນີ້ໄດ້ຖືກນຳໃຊ້ແລ້ວ");
       }
 
       connected.query(
@@ -279,9 +293,6 @@ const updateUser = async (req, res) => {
     return SendError500(res, EMessage.Server);
   }
 };
-
-
-
 // ------------------ Delete User ------------------
 const updateUserPassword = async (req, res) => {
   const { employee_id, employee_password } = req.body;
@@ -330,7 +341,6 @@ const getAllUser = (req, res) => {
     return SendSuccess(res, result);
   });
 };
-
 // ------------------ Get One User ------------------
 const getOneUser = (req, res) => {
   const { employee_id } = req.body;
@@ -342,10 +352,6 @@ const getOneUser = (req, res) => {
     return SendSuccess(res, result[0]);
   });
 };
-
-
-
-
 const deleteUsers = async (req, res) => {
   try {
     const { employee_id: userToDeleteId, employee_password: adminPassword } =
@@ -415,12 +421,10 @@ const deleteUsers = async (req, res) => {
     return SendError500(res, EMessage.Server);
   }
 };
-
 const upload_image = async (req, res) => {
   try {
     const employee_id = req.user?.employee_id;
     const file = req.file;
-
     if (!employee_id) return SendError400(res, "User not authenticated");
     if (!file) return SendError400(res, "Please upload image first");
 
@@ -432,7 +436,6 @@ const upload_image = async (req, res) => {
     if (!rows || rows.length === 0) {
       return SendError400(res, "Employee not found");
     }
-
     const currentImage = rows[0].image;
     if (currentImage === file.filename) {
       return res.json({
@@ -441,14 +444,12 @@ const upload_image = async (req, res) => {
         imagePath: `${process.env.BASE_URL_AUTHUSER || "http://128.199.85.114:7878"}/profile/${file.filename}`,
       });
     }
-
     const updateSql = "UPDATE tbl_employees SET image = ? WHERE employee_id = ?";
     const result = await query(updateSql, [file.filename, employee_id]);
 
     if (!result.affectedRows) {
       return SendError400(res, "Cannot update image");
     }
-
     return res.json({
       resultCode: "success",
       message: "Image updated successfully",
@@ -460,8 +461,6 @@ const upload_image = async (req, res) => {
     return SendError500(res, "Server error");
   }
 };
-
-
 const getProfileUrl = (req, res) => {
   const { employee_id } = req.body;
 

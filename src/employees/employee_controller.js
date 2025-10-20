@@ -48,11 +48,16 @@ const addEmployee = async (req, res) => {
 };
 
 const updateEmployee = async (req, res) => {
-  const { employee_id, gender_id, first_name, last_name, phone_number } =req.body;
+  let { employee_id, gender_id, first_name, last_name, phone_number } =req.body;
 
     if (!employee_id || !first_name || !last_name || !gender_id || !phone_number) {
       return SendError400(res, EMessage.BadRequest + " please input all fields");
     }
+      if (phone_number.length < 8) {
+    return res.status(400).json({ status: false, message: 'Phone number must be at least 8 digits' });
+  }
+  phone_number = phone_number.length >= 8 ? phone_number.slice(0, 10) : `20${phone_number}`;
+  console.log('Using phone_number:', phone_number);
 
       connected.query(queries.empId, [employee_id], (err, result) => {
       if(err) throw err;
